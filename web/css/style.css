@@ -406,3 +406,6 @@ body.music-on .music-btn { background: rgba(200, 150, 30, 0.75); border-color: #
 #changelog-body ul { margin: 0; padding-left: 20px; }
 #changelog-body li { margin: 3px 0; line-height: 1.4; }
 #changelog .row-buttons { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* Zeitraffer (Karriere) */
+body:not(.cycle) .cycle-only { display: none !important; }

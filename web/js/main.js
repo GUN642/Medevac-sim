@@ -21,6 +21,7 @@ import { Vehicles } from './vehicles.js';
 import { Tutorial } from './tutorial.js';
 import { AirSupport, SUPPORT } from './airsupport.js';
 import { NightSys } from './night.js';
+import { DayCycle } from './daycycle.js';
 import { T, setTheme, themeOf, heliTypeFor, HELI_TYPES, THEMES } from './theme.js';
 import { Effects } from './effects.js';
 import { Helicopter } from './helicopter.js';
@@ -158,6 +159,8 @@ class Game {
     this.air = new AirSupport(this);
     this.nightSys = new NightSys(this);
     this.nightSys.set(this.settings.night);
+    this.cycle = new DayCycle(this);
+    this.sunDir0 = this.sunDir.clone();
     this.units = new Units(this);
     this.missions = new Missions(this);
     this.hud = new HUD(this);
@@ -195,6 +198,7 @@ class Game {
     this.setupUI();
     this.onResize();
     $('loading').classList.add('hidden');
+    this.syncCycle();
     this.showMenu();
     if (seenId() !== LATEST) this.showChangelog(true);
     try { if (sessionStorage.getItem('dustoff.openLobby')) { sessionStorage.removeItem('dustoff.openLobby'); this.openLobby(); } } catch (e) { /* privat */ }
@@ -218,8 +222,9 @@ class Game {
 
   // Wetter: Wetterwechsel aller Karten (WeatherSys) plus Sandsturm in Mali – Sicht, Licht, Farben, Böen
   updateWeather(dt = 0) {
-    this.updateDaylight();
+    this.updateDaylight(dt);
     const W = this.weatherSys ? this.weatherSys.update(dt, this.time) : { fog: 1, light: 1, grey: 0, gust: 0 };
+    this.lastW = W;
     const s = this.world.weather ? this.world.weather(this.time) : 0;
     const was = this.storm || 0;
     this.storm = s;
@@ -232,9 +237,11 @@ class Game {
     // Licht: Tageslicht (Norwegen) × Wetter, Blitze hellen kurz auf
     const ns = this.nightSys, amp = ns.nvg ? 4 : 1, fl = this.weatherSys ? this.weatherSys.flash : 0;
     const dk = !ns.night && this.dayK != null ? this.dayK : 1;
-    this.hemi.intensity = (ns.baseHemi ?? T.sky.hemi) * amp * dk * (ns.night ? 1 : W.light * 1.35) + fl * (ns.night ? 1.6 : 1.2);
-    this.sun.intensity = (ns.baseSun ?? T.sky.sunI) * (ns.nvg ? 3 : 1) * dk * (ns.night ? 1 : W.light * W.light);
-    if (!ns.night) {
+    // Tageslichtanteil: im Zeitraffer fließend, sonst Tag oder Nacht
+    const dayF = this.cycle.active ? this.cycle.dayness : ns.night ? 0 : 1;
+    this.hemi.intensity = (ns.baseHemi ?? T.sky.hemi) * amp * dk * (1 + (W.light * 1.35 - 1) * dayF) + fl * (ns.night ? 1.6 : 1.2);
+    this.sun.intensity = (ns.baseSun ?? T.sky.sunI) * (ns.nvg ? 3 : 1) * dk * (1 + (W.light * W.light - 1) * dayF);
+    if (!ns.night || this.cycle.active) {
       const sky = this.world.sky.material.uniforms;
       const grey = this._greyC || (this._greyC = new THREE.Color(0x8c9298));
       if (this.dayK == null) { sky.horizon.value.set(T.sky.horizon); sky.top.value.set(T.sky.top); this.scene.fog.color.set(T.sky.fog); }
@@ -246,7 +253,7 @@ class Game {
         const dc = this._dustC || (this._dustC = new THREE.Color(0xb9895c));
         this.scene.fog.color.lerp(dc, s); sky.horizon.value.lerp(dc, s); sky.top.value.lerp(dc, s * 0.8);
       }
-      if (this.world.clouds && Math.abs((this._cloudGrey ?? -1) - W.grey) > 0.01) {
+      if (!this.cycle.active && this.world.clouds && Math.abs((this._cloudGrey ?? -1) - W.grey) > 0.01) {
         this._cloudGrey = W.grey;
         const c = new THREE.Color(0xf4f4f0).lerp(new THREE.Color(0x6c7076), W.grey * 0.8);
         for (const o of this.world.clouds.children) o.material.color.copy(c);
@@ -257,8 +264,25 @@ class Game {
   }
 
   // Kurze Tage (Norwegen): Licht nimmt ab, Dämmerung färbt den Himmel, nachts Nachtflugbetrieb
-  updateDaylight() {
+  // Karriere-Modus: Tageszeit im Zeitraffer (nicht auf Karten mit eigenem Tageslauf wie Norwegen)
+  syncCycle() {
+    const want = this.career.on && !this.world.daylight && this.role !== 'client';
+    if (want && !this.cycle.active) this.cycle.start(this.career.st.tod ?? 6.3);
+    else if (!want && this.cycle.active && this.role !== 'client') {
+      this.cycle.stop();
+      this.sunDir.copy(this.sunDir0);
+      const u = this.world.sky.material.uniforms;
+      u.sunDir.value.copy(this.sunDir0); u.glow.value = 0; u.sunCol.value.set(T.sky.sun || 0xfff2dc);
+      if (this.nightSys.starPts) this.nightSys.starPts.material.opacity = 0.85;
+      this.nightSys.set(this.settings.night);
+      this._cloudGrey = -1;
+    }
+    document.body.classList.toggle('cycle', this.cycle.active);
+  }
+
+  updateDaylight(dt = 0) {
     this.dayK = null;
+    if (this.cycle.active) { this.cycle.update(this.state === 'playing' ? dt : 0); this.dayK = 1; return; }
     if (!this.world.daylight || this.settings.night) return;
     const d = this.world.daylight(this.time), ns = this.nightSys;
     if (d < 0.22 && !ns.night) { ns.set(true); this.autoNight = true; if (this.state === 'playing') this.radio('TOC: Die Sonne ist untergegangen – Nachtflugbetrieb. Nachtsichtgerät mit N.', 'TOC'); }
@@ -774,6 +798,14 @@ class Game {
     on('btn-map', () => this.cycleMap());
     on('btn-time', () => {
       if (this.started) return;
+      // Karriere: Startzeit des Zeitraffers wählen (Morgengrauen, Mittag, Abend, Nacht)
+      if (this.cycle.active) {
+        const opts = [5.5, 12, 17, 22], nx = opts.find((o) => o > this.cycle.tod + 0.01) ?? opts[0];
+        this.cycle.start(nx);
+        this.career.st.tod = nx; this.career.save();
+        this.updateMenuLabels();
+        return;
+      }
       this.settings.night = !this.settings.night;
       PF.saveSettings(this.settings);
       this.nightSys.set(this.settings.night);
@@ -785,6 +817,7 @@ class Game {
       this.settings.career = !this.settings.career;
       PF.saveSettings(this.settings);
       if (this.career.on && !this.career.isUnlocked(this.helis[0].type)) { this.settings.heli = this.career.unlocked()[0]; this.setHeliType(0, this.settings.heli); }
+      this.syncCycle();
       this.updateMenuLabels();
       this.showMenuStats();
     });
@@ -1018,7 +1051,7 @@ class Game {
     $('btn-heli').classList.toggle('hidden', !!this.started);
     $('btn-heli').classList.toggle('off', ($('btn-heli').disabled = this.career.unlocked().length < 2));
     $('btn-map').classList.toggle('hidden', !!this.started);
-    $('btn-time').textContent = 'ZEIT: ' + (this.nightSys.night ? 'NACHT' : 'TAG');
+    $('btn-time').textContent = this.cycle.active ? `ZEIT: ZEITRAFFER AB ${this.cycle.clock()}` : 'ZEIT: ' + (this.nightSys.night ? 'NACHT' : 'TAG');
     $('btn-time').classList.toggle('hidden', !!this.started);
     $('btn-mode').textContent = 'MODUS: ' + (this.career.on ? 'KARRIERE' : 'FREIES FLIEGEN');
     $('btn-mode').classList.toggle('hidden', !!this.started);
@@ -1264,6 +1297,7 @@ class Game {
     this.time = w.time || 0;
     this.netTypes = w.types || null;
     if (w.night !== undefined) this.nightSys.set(w.night);
+    if (w.tod != null) { this.cycle.start(+w.tod); document.body.classList.add('cycle'); }
     if (this.netTypes) this.helis.forEach((h, i) => this.netTypes[i] && this.setHeliType(i, this.netTypes[i]));
     if (w.heli2 && this.helis.length < 2) this.addHeli();
     for (let i = 0; i < this.helis.length; i++) this.resetHeli(i);

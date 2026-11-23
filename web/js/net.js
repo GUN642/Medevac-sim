@@ -416,7 +416,7 @@ export class Net {
         const name = String(m.name || 'Spieler').slice(0, 16);
         this.players.set(p, { id: p, name });
         g.assignSeat(p);
-        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time });
+        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time });
         this.sendCrews();
         g.radio(`${name} ist dem Einsatz beigetreten.`, 'TOC');
         break;
@@ -513,6 +513,10 @@ export class Net {
       case 'vids': g.comms.onVids(m.l); break;
       case 'ptt': g.comms.onPtt(m.p, !!m.on, String(m.n || '').slice(0, 16)); break;
       case 'result': g.onMissionResult(m.r); break;
+      case 'tod':
+        if (!g.cycle.active) { g.cycle.start(+m.v); document.body.classList.add('cycle'); }
+        else if (Math.abs(g.cycle.tod - m.v) > 0.05) g.cycle.tod = +m.v;
+        break;
     }
   }
 

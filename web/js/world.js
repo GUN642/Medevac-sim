@@ -419,17 +419,25 @@ export class World {
     const geo = new THREE.SphereGeometry(4800, 24, 12);
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color(T.sky.top) }, horizon: { value: new THREE.Color(T.sky.horizon) }, sunDir: { value: new THREE.Vector3(-0.5, 1, 0.35).normalize() }, sunCol: { value: new THREE.Color(T.sky.sun || 0xfff2dc) } },
+      uniforms: { top: { value: new THREE.Color(T.sky.top) }, horizon: { value: new THREE.Color(T.sky.horizon) }, sunDir: { value: new THREE.Vector3(-0.5, 1, 0.35).normalize() }, sunCol: { value: new THREE.Color(T.sky.sun || 0xfff2dc) }, glow: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       // Verlauf Horizont–Zenit, heller Dunst am Horizont, Sonnenhof (schwächer bei dunklem Himmel)
-      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; varying vec3 vP;
+      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform float glow; varying vec3 vP;
         void main(){
           vec3 d = normalize(vP); float h = d.y;
           vec3 c = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.55));
           float lum = max(max(horizon.r, horizon.g), horizon.b);
           c += horizon * 0.18 * exp(-abs(h) * 14.0) * lum;
           float s = max(dot(d, sunDir), 0.0);
-          c += sunCol * (pow(s, 7.0) * 0.16 + pow(s, 60.0) * 0.35 + smoothstep(0.9993, 0.9997, s) * 1.6) * lum * lum;
+          c += sunCol * (pow(s, 7.0) * 0.16 + pow(s, 60.0) * 0.35 + smoothstep(0.9993, 0.9997, s) * 1.6) * max(lum * lum, glow * 0.7);
+          // Sonnenauf-/-untergang: breites warmes Leuchten über dem Horizont auf der Sonnenseite, Gegendämmerung gegenüber
+          if (glow > 0.001) {
+            vec2 dh = normalize(d.xz + vec2(1e-5)), sh = normalize(sunDir.xz + vec2(1e-5));
+            float az = dot(dh, sh) * 0.5 + 0.5;
+            float band = exp(-max(h + 0.02, 0.0) * 8.0) * step(-0.08, h);
+            c += sunCol * glow * (0.42 * pow(az, 3.0) * band + 0.3 * pow(s, 14.0));
+            c += vec3(0.32, 0.2, 0.3) * glow * 0.35 * pow(1.0 - az, 2.0) * exp(-max(h, 0.0) * 4.0);
+          }
           gl_FragColor = vec4(c, 1.0);
         }`,
     });

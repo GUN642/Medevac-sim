@@ -6,6 +6,17 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-11-23', date: '23.11.2026',
+    de: [
+      'Steigen und Sinken verändern die Geschwindigkeit nicht mehr – die Fahrt hängt nur noch von der Neigung ab.',
+      'Karriere-Modus: Tag und Nacht im Zeitraffer mit fließenden Übergängen – die Sonne wandert, Sonnenaufgang und -untergang mit Abendrot, blaue Stunde, Sterne blenden ein. Uhrzeit im Cockpit-HUD; Startzeit im Menü unter ZEIT wählbar.',
+    ],
+    en: [
+      'Climbing and descending no longer change your airspeed – speed now depends only on the attitude.',
+      'Career mode: day and night in time-lapse with smooth transitions – the sun moves across the sky, sunrise and sunset with red skies, blue hour, stars fading in. Clock in the HUD; start time selectable in the menu under TIME.',
+    ],
+  },
+  {
     id: '2026-11-20', date: '20.11.2026',
     de: [
       'Neu: „Was ist neu?“ – nach jedem Update erscheint diese Übersicht automatisch; im Hauptmenü jederzeit unter NEUIGKEITEN.',

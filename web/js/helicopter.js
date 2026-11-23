@@ -281,7 +281,11 @@ export class Helicopter {
     this.thrustFrac = this.thrust / S.maxThrust;
 
     // Kräfte
-    const a = this._v.copy(this.up).multiplyScalar(this.thrust / mass);
+    // Vortrieb nur aus der Neigung: Waagerechter Schubanteil entspricht dem Schub für Höhe halten,
+    // damit Steigen und Sinken (Kollektiv) die Geschwindigkeit nicht verändern
+    let Th = this.thrust;
+    if (this.engineOn && !this.contact) { const Tlvl = (mass * G) / cosT; Th = Math.min(Tlvl, Tmax * (1 - 0.5 * (this.vrs || 0))); }
+    const a = this._v.set(this.up.x * Th / mass, this.up.y * this.thrust / mass, this.up.z * Th / mass);
     a.y -= G;
     const df = -(this.kDrag * Math.abs(vf) * vf + 0.05 * vf);
     const dr = -(0.006 * Math.abs(vr) * vr + 0.3 * vr);
