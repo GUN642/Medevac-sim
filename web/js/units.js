@@ -153,6 +153,22 @@ export class Units {
     return list;
   }
 
+  // Notgelandete Besatzung (KI-Bordschützen, Copilot): sichert das Wrack und schießt auf Feinde
+  spawnCrew(x, z, n, missionId) {
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand() * 0.5, r = 6 + rand() * 4;
+      const u = this.makeVisual('F:' + (i === 0 ? T.pilot : figFor('crew')));
+      Object.assign(u, { id: uid++, kind: 'crew', missionId, fireT: rand() * 2, burst: 0, shotT: 0, x: 0, z: 0, y: 0, engage: true });
+      this.place(u, x + Math.cos(a) * r, z + Math.sin(a) * r);
+      u.obj.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a));
+      this.setPose(u, P_KNEEL);
+      this.friendlies.push(u);
+      list.push(u);
+    }
+    return list;
+  }
+
   spawnEnemies(cx, cz, n, opts = {}) {
     if (T.peaceful) return [];   // Katastropheneinsatz: keine Feinde
     const w = this.game.world;
@@ -488,7 +504,7 @@ export class Units {
           _a.set(u.x, u.y + 1.0, u.z);
           _b.set(t.x + rand.range(-4, 4), t.y + rand.range(0, 2.5), t.z + rand.range(-4, 4));
           if (g.isNearAny(u.x, u.z)) g.groundShot(_a, _b, 0, u.burst % 2 === 0, null);
-          if (u.burst === 0 && rand() < 0.05) this.killEnemy(t);
+          if (u.burst === 0 && rand() < (u.kind === 'crew' ? 0.08 : 0.05)) this.killEnemy(t);
           t.suppress = Math.max(t.suppress, 1.2);
         }
       }
@@ -632,14 +648,15 @@ export class Units {
     if (h) {
       const dist = Math.hypot(h.pos.x - e.x, h.pos.y - e.y, h.pos.z - e.z);
       const sp = h.speed;
-      let p = (e.heavy ? 0.13 : 0.11) * clamp(1.15 - dist / e.range, 0.12, 1);
+      // Feinde treffen seltener, aber jeder Treffer richtet deutlich mehr Schaden an
+      let p = (e.heavy ? 0.06 : 0.045) * clamp(1.15 - dist / e.range, 0.12, 1);
       p *= sp < 6 ? 1.5 : sp < 20 ? 1.0 : sp < 40 ? 0.6 : 0.4;
       p *= h.onGround ? 1.15 : 1;
       p *= g.settings.difficulty * (g.nightSys && g.nightSys.night ? 0.7 : 1);
       const hit = rand() < p;
       if (hit) {
         _b.set(h.pos.x + rand.range(-1.2, 1.2), h.pos.y + rand.range(-0.8, 1.0), h.pos.z + rand.range(-2, 3));
-        const dmg = e.heavy ? 3.5 + rand() * 3 : 0.9 + rand() * 1.4;
+        const dmg = e.heavy ? 8 + rand() * 6 : 2.8 + rand() * 2.8;
         const hp = _b.clone();
         g.groundShot(_a, _b, e.heavy ? 2 : 1, true, () => g.damageHeli(h, dmg, hp));
       } else {

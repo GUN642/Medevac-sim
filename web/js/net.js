@@ -472,6 +472,7 @@ export class Net {
         for (const id of this.players.keys()) if (id !== 0 && id !== p) this.sendTo(id, m);
         break;
       case 'pickup': g.handlePickup(p); break;
+      case 'downed': if (g.owner(m.i) === p) g.recovery.start(m.i); break;
       case 'cas': g.air.request(m.k, { x: m.x, z: m.z }, p); break;
       case 'accept': if (g.missions.current && g.missions.current.id === m.id) g.missions.accept(); break;
       case 'respawn': g.respawnHeli(m.i); break;
@@ -506,6 +507,7 @@ export class Net {
       case 'ff': this.renderFoot(m); break;
       case 'pdmg': g.damageSoldier(g.myId, m.a); break;
       case 'pickupAck': g.myPickup = { x: m.x, z: m.z, name: m.name }; break;
+      case 'pr': g.recovery.applyNet(m.d); break;
       case 'dmg': if (g.owns(m.i)) g.damageHeli(g.helis[m.i], m.a); break;
       case 'reset': if (g.owns(m.i)) g.respawnHeli(m.i); break;
       case 'radio': g.hud.radio(m.x, m.f, m.u); g.audio.radio(); break;

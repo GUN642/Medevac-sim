@@ -28,6 +28,7 @@ import { Helicopter } from './helicopter.js';
 import { Combat, Gunner } from './combat.js';
 import { Units } from './units.js';
 import { Missions } from './missions.js';
+import { Recovery } from './recovery.js';
 import { HUD } from './hud.js';
 import { Input } from './input.js';
 import { AudioSys } from './audio.js';
@@ -163,6 +164,7 @@ class Game {
     this.sunDir0 = this.sunDir.clone();
     this.units = new Units(this);
     this.missions = new Missions(this);
+    this.recovery = new Recovery(this);
     this.hud = new HUD(this);
     this.input = new Input(canvas, this.settings);
     this.input.onDevice = () => this.updateTouchVisibility();
@@ -402,7 +404,7 @@ class Game {
       for (const s of GUN_SEATS) h.model.guns[s].gunner.group.visible = !h.spec.noGuns && !(k === i && seat === s);
     });
     if (changedHeli) this.camInit = false;
-    if (seat === 'foot' && T.peaceful) return 'Im Katastropheneinsatz bleibt die Besatzung an Bord.';
+    if (seat === 'foot' && T.peaceful && !this.recovery.isDowned(this.myId)) return 'Im Katastropheneinsatz bleibt die Besatzung an Bord.';
     if (seat === 'foot') {
       if (prevSeat !== 'foot' || !this.soldier.active) {
         const h = this.helis[prevHeli];
@@ -610,6 +612,12 @@ class Game {
     this.air.request(kind, { x: p.x, z: p.z }, this.myId);
   }
 
+  // Taste für „Hubschrauber rufen“ (für Hinweise)
+  pickupKey() {
+    const d = this.input.device;
+    return d === 'gamepad' ? 'Ⓧ' : d === 'touch' ? 'ABHOLUNG' : keyName(resolveBinds(this.settings).pickup[0]);
+  }
+
   // Abholung per Funk anfordern (zu Fuß)
   requestPickup() {
     if (this.seat !== 'foot' || !this.soldier.alive) return;
@@ -624,6 +632,9 @@ class Game {
     // nächster Landeplatz: Lichtung oder FOB
     let spot = { x: w.fob.pads.troop.x, z: w.fob.pads.troop.z, name: 'FOB Pad H1' }, bd = dist2(p.x, p.z, spot.x, spot.z);
     for (const s of w.sites) { const d = dist2(p.x, p.z, s.x, s.z); if (d < bd) { bd = d; spot = { x: s.x, z: s.z, name: s.name }; } }
+    // Personnel Recovery: Landezone direkt an der Absturzstelle
+    const prSpot = this.recovery.pickupSpot(pid);
+    if (prSpot) { spot = prSpot; bd = dist2(p.x, p.z, spot.x, spot.z); }
     // Hubschrauber ohne menschlichen Piloten; Maschinen mit Kabine bevorzugt, dann die nächste
     const free = this.helis.filter((h) => this.crews[h.index].pilot == null);
     const score = (h) => dist2(h.pos.x, h.pos.z, p.x, p.z) + (h.spec.capacity === 0 ? 1e5 : 0) + (h.crashed ? 5e4 : 0);
@@ -640,12 +651,14 @@ class Game {
       const name = pid === this.myId ? 'Ihr Mitspieler' : this.playerName(pid);
       const tgt = this.helis.slice().sort((a, b) => dist2(a.pos.x, a.pos.z, p.x, p.z) - dist2(b.pos.x, b.pos.z, p.x, p.z))[0];
       reply(`Alle Hubschrauber sind bemannt – ${tgt.spec.short} #${tgt.index + 1} wurde angefunkt und holt Sie bei ${spot.name} ab.`);
+      if (prSpot) this.recovery.onCalled(pid, null);
       this.radio(`TOC: ${name} braucht Abholung bei ${spot.name} (Planquadrat ${w.gridRef(spot.x, spot.z)}).`, 'TOC', true);
       if (pid === this.myId) this.myPickup = { x: spot.x, z: spot.z, name: spot.name, manual: this.time };
       else this.net.sendTo(pid, { t: 'pickupAck', x: spot.x, z: spot.z, name: spot.name });
       return;
     }
     heli.aiPickup = { x: spot.x, z: spot.z, pid, t: this.time, name: spot.name };
+    if (prSpot) this.recovery.onCalled(pid, heli);
     reply(`Verstanden – ${heli.spec.short} #${heli.index + 1} holt Sie bei ${spot.name} ab (${Math.round(bd)} m von Ihnen).`);
     if (pid === this.myId) this.myPickup = { x: spot.x, z: spot.z, name: spot.name };
     else this.net.sendTo(pid, { t: 'pickupAck', x: spot.x, z: spot.z, name: spot.name });
@@ -656,6 +669,8 @@ class Game {
     const c = this.crews[h.index], M = this.missions, w = this.world;
     const humans = (c.left != null ? 1 : 0) + (c.right != null ? 1 : 0) + c.pax.length;
     if (h.aiPickup && this.time - h.aiPickup.t > 600) h.aiPickup = null;
+    const prGoal = this.recovery.aiGoal(h);
+    if (prGoal) return this.flyTo(h, prGoal, dt);
     let goal = null;
     if (h.spec.capacity === 0 && !h.aiPickup) {
       // Kampfhubschrauber: über dem Gefechtsfeld kreisen, damit der Waffensystemoffizier wirken kann
@@ -894,10 +909,12 @@ class Game {
     bind('set-footview', 'footView', String);
     bind('set-aimassist', 'aimAssist', String);
     if (s.realism === undefined) s.realism = true;
+    if (s.techFaults === undefined) s.techFaults = true;
     if (s.weather === undefined) s.weather = true;
     // Sprachausgabe standardmäßig aus (auch bei älteren Einstellungen einmalig abgeschaltet)
     if (!s.ttsV2) { s.tts = false; s.ttsV2 = true; PF.saveSettings(s); }
     bind('set-realism', 'realism', Boolean);
+    bind('set-techfaults', 'techFaults', Boolean);
     bind('set-weather', 'weather', Boolean);
     bind('set-tts', 'tts', Boolean, (on) => { if (!on) this.voice.stop(); });
     bind('set-openmic', 'openMic', Boolean);
@@ -1292,6 +1309,7 @@ class Game {
     this.role = 'client';
     this.myId = w.id;
     this.units.clearAll();
+    this.recovery.reset();
     if (this.missions.current) this.missions.retire(this.missions.current);
     this.missions.nextTimer = -1;
     this.time = w.time || 0;
@@ -1388,10 +1406,10 @@ class Game {
       this.stats.losses++;
       this.career.onLoss();
       this.saveStats();
-      this.radio(`MAYDAY, MAYDAY! ${h.spec.callsign}${this.helis.length > 1 ? ' #' + (h.index + 1) : ''} stürzt ab!`, h.spec.callsign, true, true);
+      if (!h.quietWreck) this.radio(`MAYDAY, MAYDAY! ${h.spec.callsign}${this.helis.length > 1 ? ' #' + (h.index + 1) : ''} stürzt ab!`, h.spec.callsign, true, true);
       this.crashAt = this.time;
     }
-    this.audio.boom(this.camera.position.distanceTo(h.pos));
+    if (!h.quietWreck) this.audio.boom(this.camera.position.distanceTo(h.pos));
   }
 
   requestRespawn() {
@@ -1576,6 +1594,7 @@ class Game {
     const idle = { pitch: 0, roll: 0, yaw: 0, collective: -0.2 };
 
     // Hubschrauber
+    this.recovery.updateLocal(dt);
     this.helis.forEach((h, i) => {
       if (this.owns(i)) {
         if (h.ownedBefore === false) h.apHoldY = Math.max(h.pos.y, w.groundHeight(h.pos.x, h.pos.z) + 25);
@@ -1600,7 +1619,7 @@ class Game {
     });
     const h = this.heli;
     const onFoot = this.seat === 'foot';
-    if (!onFoot && h.crashed && !this.crashShown && this.time - (this.crashAt ?? -10) > 4) {
+    if (!onFoot && h.crashed && !(h.quietWreck && this.time - (this.crashAt ?? -10) < 12) && !this.crashShown && this.time - (this.crashAt ?? -10) > 4) {
       this.crashShown = true;
       this.hud.showCrash(h.crashCause);
       this.input.unlockPointer();
@@ -1663,6 +1682,7 @@ class Game {
     this.strikes.update(dt);
     const prevPhase = this.missions.phase;
     this.missions.update(dt);
+    this.recovery.update(dt);
     if (this.role !== 'client' && prevPhase !== 'briefing' && this.missions.phase === 'briefing') this.units.refreshPatrols();
 
     // Tanken / Reparieren / Munition an der POL-Pad
@@ -1701,6 +1721,7 @@ class Game {
       const S = this.soldier;
       if (S.alive && S.hp < 35) warnings.push({ text: 'SCHWER VERWUNDET – IN DECKUNG!', level: 'crit' });
       if (S.alive && this.time - this.lastHitTime < 1.2) warnings.push({ text: 'TREFFER!', level: 'crit' });
+      if (S.alive && this.recovery.isDowned(this.myId)) warnings.push({ text: this.recovery.needsCall(this.myId) ? 'ABGESCHOSSEN – WRACK SICHERN, ABHOLUNG ANFORDERN' : 'PERSONNEL RECOVERY LÄUFT – DURCHHALTEN!', level: 'warn' });
       let near = null, nd = 12;
       for (const hh of this.helis) { const d = dist2(S.pos.x, S.pos.z, hh.pos.x, hh.pos.z); if (d < nd && !hh.crashed) { nd = d; near = hh; } }
       const key = this.input.device === 'gamepad' ? 'Ⓐ' : this.input.device === 'touch' ? 'EIN/AUS' : 'E';
@@ -1715,6 +1736,7 @@ class Game {
       else if (mt) hint = `${key}: ${mt.kind === 'veh' ? 'Auf das Fahrzeug – MG bedienen' : mt.name + ' besetzen'}`;
       else if (rack) hint = `${key}: Panzerfaust aufnehmen`;
       else if (near) hint = near.contact ? `${key}: In ${near.spec.short} #${near.index + 1} einsteigen` : 'Hubschrauber noch in der Luft – warten bis er gelandet ist';
+      else if (this.recovery.needsCall(this.myId)) hint = `${this.pickupKey()}: Abholung anfordern (Personnel Recovery)`;
       else if (S.reloadT > 0) hint = 'Nachladen …';
       else if (S.curMag === 0 && S.curRes === 0) hint = 'Keine Munition – in der FOB auffüllen oder Waffe wechseln';
     } else if (this.seat === 'pax') {
@@ -1726,6 +1748,11 @@ class Game {
         if (!h.contact && h.rpm < 0.85) warnings.push({ text: 'ROTORDREHZAHL NIEDRIG – KOLLEKTIV RUNTER', level: 'crit' });
         else if (!h.contact && h.rpm > 1.05) warnings.push({ text: 'ROTORDREHZAHL HOCH – KOLLEKTIV ETWAS ZIEHEN', level: 'warn' });
       }
+      if (h.downed) warnings.push({ text: 'MASCHINE KAMPFUNFÄHIG – NOTLANDEN!', level: 'crit' });
+      if (h.tech && h.tech.limit) {
+        const left = Math.max(0, Math.ceil(h.tech.limit - h.tech.t));
+        warnings.push({ text: h.tech.kind === 'fire' ? `TRIEBWERKSBRAND – SOFORT LANDEN! ${left} s` : `GETRIEBE-CHIP – SOFORT LANDEN! ${left} s`, level: 'crit' });
+      }
       if ((h.vrs || 0) > 0.3) warnings.push({ text: 'WIRBELRINGSTADIUM – FAHRT AUFNEHMEN!', level: 'crit' });
       else if (h.fuel < 12) warnings.push({ text: 'TREIBSTOFF KRITISCH', level: 'crit' });
       else if (h.fuel < 25) warnings.push({ text: 'TREIBSTOFF NIEDRIG – TANKEN', level: 'warn' });
@@ -1733,7 +1760,7 @@ class Game {
       if (h.engineOn && dF > 400 && h.fuel < needed * 1.25) warnings.push({ text: 'BINGO FUEL – SOFORT ZUR FOB', level: 'crit' });
       if (h.leak) warnings.push({ text: 'TANKLECK', level: 'crit' });
       if (h.hp < 25) warnings.push({ text: 'STRUKTUR KRITISCH', level: 'crit' });
-      if (h.treeWarn > 0) warnings.push({ text: 'ROTOR IN DEN BÄUMEN – STEIGEN!', level: 'crit' });
+      if (h.treeWarn > 0) warnings.push({ text: 'BÄUME – ABSTAND HALTEN, STEIGEN!', level: 'crit' });
       if (this.time - this.lastHitTime < 1.6) warnings.push({ text: 'TREFFER – BESCHUSS!', level: 'crit' });
       if (!h.contact && h.agl < 30 && h.vel.y < -(3 + h.agl * 0.6)) warnings.push({ text: 'SINKRATE – ZIEHEN!', level: 'crit' });
       if (h.boundaryWarn) warnings.push({ text: 'EINSATZGEBIET VERLASSEN – UMKEHREN', level: 'warn' });
@@ -1761,7 +1788,7 @@ class Game {
     this.vr.updateCamera(this.camera, this.seat);
     if (this.myPickup && (this.seat !== 'foot' || (this.helis.every((x) => !x.aiPickup) && !(this.time - (this.myPickup.manual ?? -1e9) < 300)))) this.myPickup = null;
     this.hud.update(dt, {
-      waypoint: this.myPickup ? { x: this.myPickup.x, z: this.myPickup.z, y: this.world.height(this.myPickup.x, this.myPickup.z), label: 'Abholung ' + this.myPickup.name, radius: 45 } : this.missions.waypoint(),
+      waypoint: this.myPickup ? { x: this.myPickup.x, z: this.myPickup.z, y: this.world.height(this.myPickup.x, this.myPickup.z), label: 'Abholung ' + this.myPickup.name, radius: 45 } : this.recovery.waypoint() || this.missions.waypoint(),
       warnings, hint,
       cameraLabel: this.seat === 'pilot' ? (this.camMode === 'chase' ? 'Außenansicht' : 'Cockpit') : '',
     });
@@ -1792,6 +1819,11 @@ class Game {
     else if (ev === 'leak') this.radio('Wir verlieren Treibstoff – Tank getroffen!', 'Crew', true, true);
     else if (ev === 'slope') this.radioOnce('slope', 10, 'Gelände zu steil – wir rutschen!', 'Crew');
     else if (ev === 'water') this.radioOnce('water', 10, 'Wir stehen im Wasser!', 'Crew');
+    else if (ev === 'structfail') { this.radio(h.engineOn ? 'Wir sind schwer getroffen – Triebwerk verliert Leistung, wir können die Höhe nicht halten! Sofort notlanden!' : 'Wir sind schwer getroffen – die Maschine ist nicht mehr zu halten! Triebwerk aus – Autorotation, wir müssen runter!', 'Crew', true, true); this.audio.hit(); this.hud.damageFlash(0.8); }
+    else if (ev === 'techdown') this.radio(h.engineOn ? 'Triebwerk verliert Leistung – wir gehen runter, Notlandefläche suchen!' : 'Das war’s – Triebwerk aus! Autorotation, wir gehen runter!', 'Crew', true, true);
+    else if (ev === 'tech_engine') this.radio(h.engineOn ? 'TRIEBWERKSSTÖRUNG! Nur noch Notleistung – wir können die Höhe nicht halten, Notlandefläche suchen!' : 'TRIEBWERKSAUSFALL! Technischer Defekt – Autorotation einleiten, Notlandefläche suchen!', 'Crew', true, true);
+    else if (ev === 'tech_chip') this.radio('Getriebe-Chip-Warnung! Späne im Getriebeöl – sofort landen, bevor das Getriebe blockiert (ca. 90 s)!', 'Crew', true, true);
+    else if (ev === 'tech_fire') this.radio('FEUERWARNUNG TRIEBWERK! Löschanlage ausgelöst – sofort landen, wir haben unter einer Minute!', 'Crew', true, true);
   }
 
   saveStats() { PF.saveStats(this.stats); }

@@ -6,6 +6,23 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-11-27', date: '27.11.2026',
+    de: [
+      'Bäume sind jetzt tödlich: Berührt der Rotor eine Baumkrone, stürzt die Maschine sofort ab. Kurz vorher warnt die Crew „BÄUME – ABSTAND HALTEN“.',
+      'Beschuss: Feinde treffen seltener, aber jeder Treffer kostet deutlich mehr Struktur – alle Hubschrauber sind jetzt ähnlich verwundbar wie die Huey (Kampfhubschrauber bleiben etwas besser gepanzert).',
+      'Struktur 0: Entweder Absturz – oder die Maschine ist kampfunfähig und muss notlanden (realistisch: Autorotation, sonst mit Notleistung).',
+      'Notlandung überlebt? Bail-out! Die Besatzung steigt aus, die KI-Crew sichert das Wrack, in Feindgebiet rückt ein Trupp an. Mit G / Ⓧ / ABHOLUNG starten Sie eine Personnel-Recovery-Mission: ein Hubschrauber landet an der Absturzstelle und bringt alle zurück in die FOB.',
+      'Technische Störungen im Flug (zufällig, ca. alle 40 Flugminuten): Triebwerksausfall, Getriebe-Chip-Warnung (90 s bis zum Ausfall) oder Triebwerksbrand (unter einer Minute) – sofort landen! Abschaltbar in den Einstellungen.',
+    ],
+    en: [
+      'Trees are now deadly: if the rotor touches a tree crown, the aircraft crashes immediately. The crew warns “TREES – KEEP CLEAR” just before.',
+      'Enemy fire: enemies hit less often, but every hit costs much more airframe – all helicopters are now about as vulnerable as the Huey (attack helicopters stay somewhat better armoured).',
+      'Airframe 0: either a crash – or the aircraft is disabled and must make a forced landing (realistic: autorotation, otherwise with emergency power).',
+      'Survived the forced landing? Bail out! The crew gets out, the AI crew secures the wreck, in enemy territory a squad closes in. With G / Ⓧ / PICKUP you start a personnel recovery mission: a helicopter lands at the crash site and brings everyone back to the FOB.',
+      'Technical failures in flight (random, roughly every 40 minutes of flying): engine failure, transmission chip light (90 s until failure) or engine fire (less than a minute) – land immediately! Can be turned off in the settings.',
+    ],
+  },
+  {
     id: '2026-11-23', date: '23.11.2026',
     de: [
       'Steigen und Sinken verändern die Geschwindigkeit nicht mehr – die Fahrt hängt nur noch von der Neigung ab.',

@@ -103,6 +103,26 @@ Die **Tankanzeige** links zeigt Füllstand und geschätzte Restflugzeit. Unter 2
 „BINGO FUEL“ reicht der Sprit gerade noch zurück zur FOB. Auf Pad **POL** (gelber Rand, neben dem Tankwagen)
 wird getankt, repariert und Munition aufgefüllt. Bei leerem Tank fällt das Triebwerk aus – Autorotation!
 
+**Hindernisse:** Berührt der Rotor eine Baumkrone, ein Gebäude oder eine Stromleitung, stürzt die Maschine sofort ab.
+
+**Beschuss:** Feinde treffen nicht oft, aber jeder Treffer kostet spürbar Struktur. Bei Struktur 0 stürzt die
+Maschine entweder ab oder ist kampfunfähig und muss notlanden (realistische Flugphysik: Autorotation, sonst
+Notleistung – sie sinkt zwangsläufig).
+
+### Notlandung und Personnel Recovery
+
+Wer eine Notlandung überlebt, muss aussteigen (**Bail-out**): Alle Spieler an Bord kämpfen zu Fuß weiter, die
+KI-Besatzung sichert das Wrack, und in Feindgebiet rückt ein feindlicher Trupp auf die Absturzstelle vor. Mit
+**G** (Controller Ⓧ, Touch ABHOLUNG) fordern Sie Abholung an – damit beginnt eine **Personnel-Recovery-Mission**:
+Ein freier Hubschrauber (KI) landet auf einer freien Fläche neben dem Wrack; sind alle Hubschrauber von Spielern
+geflogen, bekommen deren Piloten den Rettungsauftrag mit Wegpunkt. Sind alle Überlebenden an Bord und landet die
+Maschine in der FOB, ist die Rettung geschafft (+750 Punkte) – im Einzelspiel übernehmen Sie die Rettungsmaschine.
+Notlandungen bis ca. 300 m vor der FOB reparieren die Techniker direkt.
+
+**Technische Störungen** treten zufällig auf (im Mittel etwa alle 40 Flugminuten, abschaltbar in den Einstellungen):
+Triebwerksausfall (sofort), Getriebe-Chip-Warnung (ca. 90 s bis zum Ausfall) oder Triebwerksbrand (unter einer
+Minute bis zur Explosion). Jede Störung zwingt zur Landung – außerhalb der FOB folgt eine Personnel Recovery.
+
 ## Steuerung
 
 | | Tastatur / Maus | Switch-Controller | Touch |

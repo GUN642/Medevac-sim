@@ -69,6 +69,8 @@ export class Helicopter {
   }
 
   reset(x, y, z, yaw) {
+    // Notgelandete Maschine wird ersetzt: Wrack bleibt an der Absturzstelle stehen
+    if (this.crashed && this.quietWreck) this.leaveWreck();
     this.pos.set(x, y + this.spec.skidH, z);
     this.vel.set(0, 0, 0);
     this.yaw = yaw; this.pitch = 0; this.roll = 0; this.yawRate = 0; this.pitchRate = 0; this.vrs = 0; this.failType = null;
@@ -90,6 +92,10 @@ export class Helicopter {
     this.boundaryWarn = false;
     this.damageTaken = 0;
     this.lastHit = -10;
+    this.downed = null;      // 'shot' | 'tech': Maschine kampfunfähig, muss notlanden
+    this.tech = null;        // technische Störung { kind, t, limit }
+    this.quietWreck = false;
+    this.flightT = 0;
     for (const m of this.model.tint) m.color.setRGB(1, 1, 1);
     this.model.group.visible = true;
     this.model.mainRotor.rotation.set(0, 0, 0);
@@ -98,6 +104,27 @@ export class Helicopter {
     if (this.smokeEmitter) { this.effects.removeEmitter(this.smokeEmitter); this.smokeEmitter = null; }
     if (this.fireEmitter) { this.effects.removeEmitter(this.fireEmitter); this.fireEmitter = null; }
     this.syncModel();
+  }
+
+  // Standbild des Wracks (eigene Materialkopien), höchstens drei Wracks gleichzeitig
+  leaveWreck() {
+    const src = this.model.group;
+    src.updateMatrixWorld(true);
+    const w = src.clone(true);
+    w.traverse((o) => {
+      if (!o.isMesh) return;
+      const mat = o.material;
+      if (mat && mat.transparent) { if (mat.opacity < 0.05) o.visible = false; return; }   // Rotorscheibe ausblenden, Glas bleibt
+      if (mat) o.material = mat.clone();
+    });
+    this.scene.add(w);
+    const list = Helicopter.wrecks || (Helicopter.wrecks = []);
+    list.push(w);
+    while (list.length > 3) {
+      const old = list.shift();
+      this.scene.remove(old);
+      old.traverse((o) => { if (o.isMesh && o.material && o.material.dispose) o.material.dispose(); });
+    }
   }
 
   get mass() { const S = this.spec; return S.emptyMass + (S.fuelMassFull * this.fuel) / 100 + this.passengers.length * S.paxMass + (this.extMass || 0); }
@@ -147,14 +174,41 @@ export class Helicopter {
 
   takeDamage(n, kind = 'bullet') {
     if (this.crashed || !(n > 0)) return;   // nie „heilen“ (z. B. harte Landung mit Restfahrt)
+    // Schon kampfunfähig: weitere Treffer ändern nichts mehr, nur ein Volltreffer (Rakete, Bombe) zerreißt die Maschine
+    if (this.downed && this.hp <= 0) { if (kind === 'bullet' && n >= 25) this.crash('Abgeschossen!'); return; }
     if (kind === 'bullet') n *= this.spec.armor || 1;   // Kampfhubschrauber sind gepanzert
     this.hp -= n;
     this.damageTaken += n;
     this.lastHit = performance.now() / 1000;
-    if (kind === 'bullet' && !this.leak && this.hp < 80 && rand() < 0.04) { this.leak = true; this.events.push('leak'); }
+    if (kind === 'bullet' && !this.leak && this.hp < 80 && rand() < 0.08) { this.leak = true; this.events.push('leak'); }
     // Triebwerkstreffer (realistisch): bei schwerem Beschuss kann das Triebwerk ausfallen – Autorotation
     if (kind === 'bullet' && this.realism && this.engineOn && this.hp < 70 && rand() < 0.012 * n) this.failEngine('hit');
-    if (this.hp <= 0) { this.hp = 0; this.crash(kind === 'bullet' ? 'Abgeschossen!' : 'Hubschrauber zerstört!'); }
+    if (this.hp <= 0) {
+      this.hp = 0;
+      // Struktur 0 durch Beschuss: entweder Absturz oder die Maschine ist kampfunfähig und muss notlanden.
+      // Volltreffer (Rakete, schweres Kaliber in Serie) und Bodenkontakt in der Luft enden immer im Absturz.
+      if (kind === 'bullet' && n < 25 && !this.contact && rand() < 0.65) this.disable('shot');
+      else if (kind === 'bullet' && n < 25 && this.contact) this.disable('shot');
+      else this.crash(kind === 'bullet' ? 'Abgeschossen!' : 'Hubschrauber zerstört!');
+    }
+  }
+
+  // Maschine kampfunfähig (Struktur 0 oder technischer Defekt): Triebwerk aus, nur noch Autorotation bis zum Boden
+  disable(why, announce = true) {
+    if (this.crashed || this.downed) return;
+    this.downed = why;
+    this.tech = null;
+    // Realistisch: Triebwerk aus → Autorotation. Sonst: Notleistung – Höhe nicht mehr zu halten, kontrolliertes Sinken
+    if (this.engineOn && this.realism !== false) { this.engineOn = false; this.failType = 'down'; }
+    if (announce) this.events.push(why === 'shot' ? 'structfail' : 'techdown');
+  }
+
+  // Technische Störung im Flug: 'engine' (sofort aus), 'chip' (Getriebe – bald Ausfall), 'fire' (Triebwerksbrand)
+  techFault(kind) {
+    if (this.crashed || this.downed || this.tech) return;
+    if (kind === 'engine') { this.disable('tech', false); this.events.push('tech_engine'); return; }
+    this.tech = { kind, t: 0, limit: kind === 'fire' ? 50 : 90 };
+    this.events.push('tech_' + kind);
   }
 
   // Triebwerksausfall (Treffer oder Übung): Rotor läuft frei weiter, Pilot muss autorotieren
@@ -165,15 +219,24 @@ export class Helicopter {
     this.events.push(type === 'drill' ? 'drill' : 'enginefail');
   }
 
-  crash(cause) {
+  // quiet: Notlandung überlebt – die Maschine bleibt als Wrack stehen (keine Explosion)
+  crash(cause, quiet = false) {
     if (this.crashed) return;
     this.crashed = true;
     this.crashCause = cause;
     this.engineOn = false;
+    this.quietWreck = quiet;
+    this.tech = null;
     this.events.push('crash');
+    this.crashTimer = 0;
+    if (quiet) {
+      this.yawRate = 0;
+      this.vel.set(0, 0, 0);
+      for (const m of this.model.tint) m.color.setRGB(0.72, 0.7, 0.68);
+      return;
+    }
     this.effects.explosion(this.pos.x, this.pos.y, this.pos.z, 1.2);
     for (const m of this.model.tint) m.color.setRGB(0.3, 0.28, 0.26);
-    this.crashTimer = 0;
     this.yawRate = 2.5 + rand() * 2;
   }
 
@@ -191,9 +254,20 @@ export class Helicopter {
       if (this.fuel <= 0) { this.fuel = 0; this.engineOn = false; this.failType = 'fuel'; this.events.push('flameout'); }
     } else this.burnRate = 0;
     // Nach einer Notlandung (Triebwerksausfall, nicht leerer Tank) startet die Crew das Triebwerk neu
-    if (!this.engineOn && this.failType && this.failType !== 'fuel' && this.onGround && this.groundTime > 8 && this.fuel > 5) {
+    if (!this.engineOn && this.failType && this.failType !== 'fuel' && !this.downed && this.onGround && this.groundTime > 8 && this.fuel > 5) {
       this.engineOn = true; this.failType = null; this.events.push('restart');
     }
+
+    // Laufende technische Störung: Getriebe-Chip → Triebwerk fällt nach Ablauf aus, Brand → Maschine zerbricht
+    if (this.tech && this.tech.limit) {
+      this.tech.t += dt;
+      if (this.tech.kind === 'fire') { this.hp = Math.max(1, this.hp - dt * 0.6); }
+      if (this.tech.t > this.tech.limit) {
+        if (this.tech.kind === 'fire' && !this.contact) { this.crash('Triebwerksbrand – Maschine in der Luft explodiert!'); return; }
+        if (!this.contact) this.disable('tech');
+      }
+    }
+    if (!this.contact) this.flightT += dt;
 
     const S = this.spec;
     const mass = this.mass, W = mass * G;
@@ -264,6 +338,7 @@ export class Helicopter {
     if (this.contact && ctl.collective < 0.08) vyT = -3;
     else if (assist && vyT < 0 && this.agl < 22) vyT = Math.max(vyT, -1.5 - this.agl * 0.6); // Landehilfe: bremst die hohe Sinkrate bodennah rechtzeitig ab
     if (this.pos.y > 2400) vyT = Math.min(vyT, 0);
+    if (this.downed && this.engineOn && !this.contact) vyT = Math.min(vyT, this.agl > 12 ? -3 : -1.2);   // Notleistung: sinkt immer
     const cosT = Math.max(this.up.y, 0.35);
     const Treq = (mass * (G + (vyT - this.vel.y) * 2.2)) / cosT;
     if (this.engineOn) this.thrust = clamp(Treq, 0, Tmax * (1 - 0.5 * (this.vrs || 0)));
@@ -338,6 +413,7 @@ export class Helicopter {
         const tilt = Math.acos(clamp(this.up.y, -1, 1));
         if (water && (vy < -1.5 || h2 > 4)) { this.crash('Notwasserung im Fluss!'); }
         else if (vy < -9 || h2 > 22 || tilt > 0.75) this.crash('Absturz – zu harte Landung!');
+        else if (this.downed && (vy < -4.2 || h2 > 9)) this.events.push('hardlanding');
         else if (vy < -4.2 || h2 > 9) {
           this.takeDamage(Math.max(0, -vy - 4.2) * 9 + Math.max(0, h2 - 9) * 2.5, 'impact');
           this.events.push('hardlanding');
@@ -375,23 +451,34 @@ export class Helicopter {
       if (this.wireDist < S.rotorRadius * 0.9) { this.crash('In die Hochspannungsleitung geflogen!'); return; }
     }
     if (world.houseHit && world.houseHit(this.pos.x, this.pos.z, S.rotorRadius * 0.55, this.pos.y - S.skidH)) { this.crash('Mit einem Gebäude kollidiert!'); return; }
-    // Bäume
+    // Bäume: Berührt der Rotor (oder Rumpf) einen Baum, stürzt die Maschine ab.
+    // Gesucht wird mit etwas größerem Radius, damit vorher eine Warnung kommt.
+    // KI-Piloten (ohne menschlichen Piloten) werden wie bisher nur weggedrückt.
     let tc = null;
+    const rHit = S.rotorRadius * 0.85, rWarn = S.rotorRadius * 1.25;
     for (const rc of this.model.rotorCenters) {
       const wx = this.pos.x + this.fwd.x * -rc.z, wz = this.pos.z + this.fwd.z * -rc.z;
-      const c = world.treeContact(wx, wz, S.rotorRadius * 0.85, this.pos.y - S.skidH, this.pos.y + S.rotorTop);
+      const c = world.treeContact(wx, wz, rWarn, this.pos.y - S.skidH, this.pos.y + S.rotorTop);
       if (c && (!tc || c.pen > tc.pen)) tc = c;
     }
     if (tc) {
-      const dx = this.pos.x - tc.x, dz = this.pos.z - tc.z;
-      const l = Math.hypot(dx, dz) || 1;
-      this.vel.x += (dx / l) * 14 * dt; this.vel.z += (dz / l) * 14 * dt;
-      this.vel.y = Math.max(this.vel.y, 0.5);
-      this.vel.multiplyScalar(1 - damp(2, dt));
-      this.takeDamage(28 * dt, 'impact');
+      const pen = tc.pen - (rWarn - rHit);   // Überdeckung mit dem echten Rotorkreis
+      if (pen > 0.6 && this.humanPilot) {
+        this.effects.puff(tc.x, Math.min(this.pos.y + 2.5, tc.top), tc.z, 0.22, 0.4, 0.15, 3, 1.5, 3, 1);
+        this.crash(T.crashTrees);
+        return;
+      }
       this.treeWarn = 0.5;
-      if (tc.pen > 6 && this.pos.y < tc.top - 5) this.crash(T.crashTrees);
-      if (rand() < dt * 8) this.effects.puff(tc.x + dx * 0.4, Math.min(this.pos.y + 2.5, tc.top), tc.z + dz * 0.4, 0.22, 0.4, 0.15, 2, 1.5, 3, 1);
+      if (pen > 0) {
+        const dx = this.pos.x - tc.x, dz = this.pos.z - tc.z;
+        const l = Math.hypot(dx, dz) || 1;
+        this.vel.x += (dx / l) * 14 * dt; this.vel.z += (dz / l) * 14 * dt;
+        this.vel.y = Math.max(this.vel.y, 0.5);
+        this.vel.multiplyScalar(1 - damp(2, dt));
+        this.takeDamage(28 * dt, 'impact');
+        if (pen > 6 && this.pos.y < tc.top - 5) this.crash(T.crashTrees);
+        if (rand() < dt * 8) this.effects.puff(tc.x + dx * 0.4, Math.min(this.pos.y + 2.5, tc.top), tc.z + dz * 0.4, 0.22, 0.4, 0.15, 2, 1.5, 3, 1);
+      }
     }
     this.treeWarn = Math.max(0, this.treeWarn - dt);
 
@@ -454,7 +541,7 @@ export class Helicopter {
   // ---------------------------------------------------------------- Netzwerk
   getState() {
     const p = this.pos, q = this.quat, v = this.vel;
-    const f = (this.crashed ? 1 : 0) | (this.engineOn ? 2 : 0) | (this.contact ? 4 : 0) | (this.onGround ? 8 : 0) | (this.leak ? 16 : 0);
+    const f = (this.crashed ? 1 : 0) | (this.engineOn ? 2 : 0) | (this.contact ? 4 : 0) | (this.onGround ? 8 : 0) | (this.leak ? 16 : 0) | (this.quietWreck ? 32 : 0);
     const r = (x, n = 100) => Math.round(x * n) / n;
     return [r(p.x), r(p.y), r(p.z), r(q.x, 1e4), r(q.y, 1e4), r(q.z, 1e4), r(q.w, 1e4), r(v.x), r(v.y), r(v.z),
       r(this.rpm), r(this.fuel), r(this.hp), f, r(this.yaw, 1e3), r(this.thrustFrac), r(this.damageTaken), r(this.agl)];
@@ -474,7 +561,7 @@ export class Helicopter {
     const f = st[13];
     this.engineOn = !!(f & 2); this.contact = !!(f & 4); this.onGround = !!(f & 8); this.leak = !!(f & 16);
     this.yaw = st[14]; this.thrustFrac = st[15]; this.damageTaken = st[16]; this.agl = st[17];
-    if ((f & 1) && !this.crashed) this.crash(cause || 'Abgestürzt!');
+    if ((f & 1) && !this.crashed) this.crash(cause || 'Abgestürzt!', !!(f & 32));
     if (!(f & 1) && this.crashed) { this.reset(n.p.x, n.p.y - this.spec.skidH, n.p.z, this.yaw); this.pos.copy(n.p); this.quat.copy(n.q); }
   }
 
@@ -501,6 +588,12 @@ export class Helicopter {
 
   updateCrashed(dt, world) {
     this.crashTimer += dt;
+    if (this.quietWreck) {
+      // notgelandetes Wrack: steht, Rotor läuft aus
+      this.rpm = Math.max(0, this.rpm - dt * 0.12);
+      this.syncModel();
+      return;
+    }
     const gnd = world.groundHeight(this.pos.x, this.pos.z);
     if (this.pos.y - this.spec.skidH > gnd + 0.1) {
       this.vel.y -= G * dt;
