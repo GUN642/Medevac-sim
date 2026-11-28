@@ -8,6 +8,7 @@ export const CHANGELOG = [
   {
     id: '2026-11-28b', date: '28.11.2026',
     de: [
+      'Controller: Sprinten funktioniert wieder – Ducken blockierte den Sprint, und beim kurzen Durchgang durch die Stick-Mitte ging er verloren. Neu: Stick ganz nach vorn halten sprintet auch ohne L3 (hilft bei Switch-Controllern am Android, die L3 nicht melden).',
       'Infanterie-Einsätze: Absprungzonen, Landezonen und Absitzpunkte liegen immer auf derselben Flussseite wie das Objekt – kein unüberwindbarer Fluss mehr auf dem Fußweg. Nach dem Fallschirmsprung nur noch 0,5–0,85 km Fußmarsch.',
       'Mehrspieler: In der Lobby gibt es jetzt ALS INFANTERIE ERÖFFNEN – alle starten zu Fuß in der FOB und bekommen die Spezialkräfte-Einsätze (inkl. Auswahl, Team, Fallschirmsprung).',
       'Kennungsmarker: Über Feinden schwebt ein kleiner roter Marker, über eigenen Kräften (Team, Verteidiger, Mitspieler zu Fuß) ein blauer.',
@@ -15,6 +16,7 @@ export const CHANGELOG = [
       'Infanterie-Einsätze: neue Infiltration FALLSCHIRM – Sprung aus ca. 330 m über der Absprungzone, der Schirm öffnet automatisch (Leertaste: früher), gesteuert wird mit Laufen/Stick. Das Team springt mit. Jetzt vier Einsätze zur Auswahl (Tasten 1–4).',
     ],
     en: [
+      'Controller: sprinting works again – crouching blocked it, and it was lost when the stick briefly passed the centre. New: holding the stick fully forward also sprints without L3 (helps Switch controllers on Android that do not report L3).',
       'Infantry missions: drop zones, landing zones and dismount points are always on the same side of the river as the objective – no more impassable river on the way. After a parachute jump the walk is only 0.5–0.85 km.',
       'Multiplayer: the lobby now has HOST AS INFANTRY – everyone starts on foot at the FOB and gets the special forces missions (choice, team, parachute jump included).',
       'Identification markers: a small red marker floats above enemies, a blue one above friendly forces (team, defenders, players on foot).',

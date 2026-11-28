@@ -178,7 +178,7 @@ Infanterie-Einsätze – jeweils **vier zur Auswahl** im Briefing (Tasten **1–
 
 | | Tastatur / Maus | Switch-Controller | Touch |
 | --- | --- | --- | --- |
-| Laufen / Sprinten | WASD / Shift | Linker Stick / L3 | Linker Daumen (ganz außen: sprinten) |
+| Laufen / Sprinten | WASD / Shift | Linker Stick / L3 oder Stick ganz nach vorn | Linker Daumen (ganz außen: sprinten) |
 | Zielen / Zoom | Maus / rechte Maustaste | Rechter Stick / ZL | Wischen oder FEUER ziehen / ZOOM |
 | Feuern / Nachladen | Linksklick / R | ZR / Ⓨ | FEUER / LADEN |
 | Ducken / Springen | C / Leertaste | Steuerkreuz → / – | DUCKEN |

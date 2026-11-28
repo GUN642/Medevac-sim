@@ -430,9 +430,15 @@ export class Input {
         this.aim.dy += ry * s * 0.8 * (this.settings.invertY ? -1 : 1);
         fire = fire || b(7) > 0.4;
         this.zoomHeld = this.zoomHeld || b(6) > 0.4;
+        // Sprinten: linken Stick drücken (L3, umschaltend) – erst nach kurzem Loslassen des Sticks wieder aus.
+        // Zusätzlich: Stick ganz nach vorn halten sprintet nach kurzer Zeit (wie am Touchscreen), falls L3
+        // bei manchen Controllern (Switch Pro/Joy-Con an Android, nicht-Standard-Mapping) nicht ankommt.
         if (pressed(10)) this.padSprint = !this.padSprint;
-        if (Math.hypot(lx, ly) < 0.2) this.padSprint = false;
-        this.sprint = this.sprint || !!this.padSprint;
+        const mag = Math.hypot(lx, ly);
+        this.padIdle = mag < 0.2 ? (this.padIdle || 0) + dt : 0;
+        if (this.padIdle > 0.35) this.padSprint = false;
+        this.padFull = mag > 0.93 && -ly > 0.6 ? (this.padFull || 0) + dt : 0;
+        this.sprint = this.sprint || !!this.padSprint || this.padFull > 0.45;
         if (pressed(11)) this.actions.push('magnifier');   // rechten Stick drücken: Visier/Vergrößerer
       } else if (this.mode === 'pax') {
         if (pressed(10)) this.actions.push('nvg');

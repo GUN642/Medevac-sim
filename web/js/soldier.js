@@ -358,7 +358,8 @@ export class Soldier {
     let mx = mv.x, my = mv.y;
     const ml = Math.hypot(mx, my);
     if (ml > 1) { mx /= ml; my /= ml; }
-    const sprint = inp.sprint && my > 0.3 && !this.crouch && !zoom;
+    // Sprinten hebt das Ducken auf (vorher blockierte Ducken das Sprinten dauerhaft)
+    const sprint = inp.sprint && my > 0.3 && !zoom;
     if (sprint) this.crouch = false;
     const sp = (sprint ? 6.2 : this.crouch ? 1.7 : 3.6) * (w.slow || 1) * (zoom ? 0.6 : 1);
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
