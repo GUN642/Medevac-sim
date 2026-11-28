@@ -20,6 +20,40 @@ const crateMat = new THREE.MeshLambertMaterial({ color: 0x55603a });
 
 let uid = 1;
 
+// Kennungsmarker über den Einheiten: rot = Feind, blau = eigene Kräfte (kleines Dreieck, immer gleich groß auf dem Schirm)
+function markerTex() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  x.beginPath(); x.moveTo(8, 12); x.lineTo(56, 12); x.lineTo(32, 54); x.closePath();
+  x.fillStyle = '#fff'; x.fill();
+  x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,0.55)'; x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+let markerMats = null;
+export function makeMarker(enemy) {
+  if (!markerMats) {
+    const tex = markerTex();
+    const mk = (col) => new THREE.SpriteMaterial({ map: tex, color: col, transparent: true, depthWrite: false, fog: false });
+    markerMats = { red: mk(0xff3b30), blue: mk(0x3d8bff) };
+  }
+  const s = new THREE.Sprite(enemy ? markerMats.red : markerMats.blue);
+  s.renderOrder = 7;
+  s.userData.marker = true;
+  return s;
+}
+// Größe nach Entfernung (ca. 10 Pixel), Höhe über dem Kopf
+export function placeMarker(s, cam, wx, wy, wz, base) {
+  const d = Math.hypot(cam.x - wx, cam.y - wy, cam.z - wz);
+  // ganz nah (daneben stehende Kameraden) kein Marker – man erkennt sie ohnehin
+  if (d < 9) { s.visible = false; return; }
+  const k = Math.min(10, d * 0.015);
+  s.scale.set(k, k, 1);
+  s.position.y = base + k * 0.6;
+}
+
 // Pose-Bits für die Netzwerk-Übertragung
 const P_KNEEL = 1, P_MOVE = 2, P_DEAD = 4, P_DOWN = 8, P_REVEAL = 16;
 
@@ -38,6 +72,34 @@ export class Units {
   // ------------------------------------------------------------ Darstellung
   // vis: 'L' Trage mit Trägern, 'F:typ' Soldat, 'E:typ' Feind, 'H:typ' Feind mit schwerem MG
   makeVisual(vis) {
+    const u = this.makeVisual0(vis);
+    // Kennungsmarker: Feind (E/H/V) rot, alle anderen blau
+    const enemy = vis[0] === 'E' || vis[0] === 'H' || vis[0] === 'V';
+    u.marker = makeMarker(enemy);
+    u.markerY = vis[0] === 'V' ? (vis === 'V:truck' ? 4.6 : 3.6) : vis === 'L' ? 2.1 : 2.25;
+    u.marker.position.y = u.markerY;
+    u.obj.add(u.marker);
+    return u;
+  }
+
+  // Marker jedes Bild: ausblenden bei Toten/Versteckten, Größe nach Entfernung
+  updateMarkers() {
+    const g = this.game, cam = g.camera.position;
+    const list = g.role === 'client' ? this.mirror.values() : [this.pax, this.walkers, this.friendlies, this.enemies].flat();
+    for (const u of list) {
+      const s = u.marker;
+      if (!s) continue;
+      s.visible = u.alive !== false && !u.hidden && u.obj.visible;
+      if (s.visible) placeMarker(s, cam, u.obj.position.x, u.obj.position.y + u.markerY, u.obj.position.z, u.markerY);
+    }
+    for (const a of g.avatars.values()) {
+      if (!a.marker) continue;
+      a.marker.visible = a.active && a.alive && a.group.visible;
+      if (a.marker.visible) placeMarker(a.marker, cam, a.pos.x, a.pos.y + 2.9, a.pos.z, 2.9);
+    }
+  }
+
+  makeVisual0(vis) {
     const u = { vis, figs: [] };
     if (vis[0] === 'V') {
       // Fahrzeug mit Fahrer und MG-Schütze (eigenes Material zum Abdunkeln nach Zerstörung)

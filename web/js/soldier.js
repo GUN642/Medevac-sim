@@ -5,6 +5,7 @@ import { HALF, G } from './config.js';
 import { clamp, rand, dist2 } from './util.js';
 import { T } from './theme.js';
 import { MOUNT_WEAPON } from './mounts.js';
+import { makeMarker } from './units.js';
 
 // Handwaffen der Infanterie (Vietnam 1968 / Afghanistan 2010)
 const WEAPONS_VN = [
@@ -124,6 +125,36 @@ function opticMeshes(w) {
   return { g, ret, mag };
 }
 
+// Fallschirm-Kappe mit Fangleinen (über dem Springer)
+let canopyGeo = null;
+export function canopyMesh() {
+  if (!canopyGeo) {
+    const parts = [];
+    const dome = new THREE.SphereGeometry(3.4, 16, 6, 0, Math.PI * 2, 0, Math.PI * 0.38);
+    dome.scale(1, 0.55, 0.8);
+    dome.translate(0, 4.6, 0);
+    parts.push(dome);
+    // Fangleinen von den Schultern zum Kappenrand
+    const R = 3.4 * Math.sin(Math.PI * 0.38), ey = 4.6 + 3.4 * 0.55 * Math.cos(Math.PI * 0.38);
+    const from = new THREE.Vector3(0, 1.45, 0), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < 8; i++) {
+      const an = (i / 8) * Math.PI * 2;
+      const to = new THREE.Vector3(Math.cos(an) * R, ey, Math.sin(an) * R * 0.8);
+      const d = to.clone().sub(from), len = d.length();
+      const l = new THREE.CylinderGeometry(0.015, 0.015, len, 3);
+      l.translate(0, len / 2, 0);
+      l.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize()));
+      l.translate(from.x, from.y, from.z);
+      parts.push(l);
+    }
+    canopyGeo = parts;
+  }
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: T.id === 'vietnam' ? 0x56603a : 0x5d6247, side: THREE.DoubleSide });
+  for (const p of canopyGeo) g.add(new THREE.Mesh(p, mat));
+  return g;
+}
+
 function nameSprite(name) {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 64;
@@ -155,6 +186,8 @@ export class Soldier {
     this.gun.position.set(-0.05, -0.04, -0.28);
     this.arm.add(this.gun);
     if (remote && name) { this.label = nameSprite(name); this.group.add(this.label); }
+    // Mitspieler: blauer Kennungsmarker
+    if (remote) { this.marker = makeMarker(false); this.group.add(this.marker); }
     game.scene.add(this.group);
     this.pos = new THREE.Vector3();
     this.vy = 0; this.yaw = 0; this.pitch = 0;
@@ -185,6 +218,7 @@ export class Soldier {
     this.pos.set(x, Math.max(0, w.height(x, z)), z);
     this.yaw = yaw; this.pitch = 0; this.vy = 0;
     this.hp = 100; this.alive = true; this.deadT = 0; this.active = true;
+    this.para = null; if (this.canopy) this.canopy.visible = false;
     this.group.visible = true;
     this.group.rotation.set(0, yaw, 0);
     this.fig.stand();
@@ -286,7 +320,10 @@ export class Soldier {
   update(dt, inp, look, fire, zoom) {
     const g = this.game, world = g.world;
     if (!this.active) return;
-    if (!this.alive) { this.animateDead(dt); return; }
+    if (!this.alive) {
+      if (this.para) { this.para = null; this.canopy.visible = false; this.pos.y = Math.max(world.height(this.pos.x, this.pos.z), -0.6); }
+      this.animateDead(dt); return;
+    }
     this.zoom = zoom;
     const zf = zoom ? (this.weapon.scope ? 0.07 : this.magFactor() > 1 ? 0.18 : 0.45) : 1;
     this.yaw -= look.dx * zf;
@@ -304,6 +341,8 @@ export class Soldier {
       this.prevFire = fire;
       return;
     }
+    // Fallschirmsprung: Freifall, dann am Schirm gleiten
+    if (this.para) { this.updatePara(dt, inp); this.sync(); this.updateGun(dt, fire); return; }
     // An einer MG-Lafette: keine Bewegung, Blick führt das MG
     if (this.mount) {
       this.moving = false; this.onGround = true; this.vy = 0;
@@ -354,6 +393,48 @@ export class Soldier {
         this.resupplyT = 0;
         WEAPONS.forEach((wp, i) => { if (!wp.launcher) this.res[i] = Math.min(wp.reserve, this.res[i] + Math.ceil(wp.reserve / 10)); });
       }
+    }
+  }
+
+  // Absprung aus dem Hubschrauber (Höhe y)
+  startPara(x, y, z) {
+    this.pos.set(x, y, z);
+    this.vy = -2; this.onGround = false; this.moving = false;
+    this.para = { t: 0, open: false };
+    if (!this.canopy) { this.canopy = canopyMesh(); this.group.add(this.canopy); }
+    this.canopy.visible = false;
+    this.sync();
+  }
+
+  updatePara(dt, inp) {
+    const P = this.para, w = this.game.world;
+    P.t += dt;
+    const ground = Math.max(w.height(this.pos.x, this.pos.z), -0.6);
+    const agl = this.pos.y - ground;
+    // Schirm öffnet automatisch in ca. 220 m über Grund, mit Springen (Leertaste/Ⓑ) früher
+    if (!P.open && (agl < 220 || (inp.jumpPressed && P.t > 1))) { P.open = true; this.canopy.visible = true; this.vy = Math.max(this.vy, -14); }
+    const mv = inp.move, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    let fwd, side;
+    if (P.open) {
+      this.vy += (-5 - this.vy) * Math.min(1, dt * 1.6);
+      this.yaw -= clamp(mv.x, -1, 1) * 0.7 * dt;      // Steuerleinen
+      fwd = 6 + clamp(mv.y, -1, 1) * 3; side = 0;
+    } else {
+      this.vy = Math.max(this.vy - G * dt, -48);
+      fwd = clamp(mv.y, -1, 1) * 5; side = clamp(mv.x, -1, 1) * 5;
+    }
+    this.pos.x = clamp(this.pos.x + (-sy * fwd + cy * side) * dt, -HALF + 20, HALF - 20);
+    this.pos.z = clamp(this.pos.z + (-cy * fwd - sy * side) * dt, -HALF + 20, HALF - 20);
+    this.pos.y += this.vy * dt;
+    this.fig.stand();
+    const g2 = Math.max(w.height(this.pos.x, this.pos.z), -0.6);
+    if (this.pos.y <= g2) {
+      const hard = this.vy < -12;
+      this.pos.y = g2; this.vy = 0; this.onGround = true;
+      this.para = null;
+      this.canopy.visible = false;
+      if (hard && !this.remote) this.game.damageSoldier(this.game.myId, 250);
+      else if (!this.remote) this.game.radio('Gelandet – Schirm ab, sammeln!', 'Team', false, true);
     }
   }
 
@@ -453,7 +534,7 @@ export class Soldier {
   // ------------------------------------------------------------ Netzwerk
   getState() {
     const r = (x) => Math.round(x * 100) / 100;
-    const fl = (this.alive ? 1 : 0) | (this.crouch ? 2 : 0) | (this.moving ? 4 : 0);
+    const fl = (this.alive ? 1 : 0) | (this.crouch ? 2 : 0) | (this.moving ? 4 : 0) | (this.para && this.para.open ? 8 : 0);
     return [r(this.pos.x), r(this.pos.y), r(this.pos.z), r(this.yaw), r(this.pitch), this.w, Math.round(this.hp), fl];
   }
 
@@ -468,6 +549,9 @@ export class Soldier {
     this.alive = alive;
     this.crouch = !!(st[7] & 2);
     this.moving = !!(st[7] & 4);
+    const chute = !!(st[7] & 8);
+    if (chute && !this.canopy) { this.canopy = canopyMesh(); this.group.add(this.canopy); }
+    if (this.canopy) this.canopy.visible = chute;
   }
 
   updateRemote(dt) {

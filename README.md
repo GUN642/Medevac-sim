@@ -161,11 +161,13 @@ kurz vor dem Aufsetzen.
 ### Spezialkräfte-Einsätze (Start als Infanterie)
 
 Wer mit **„Als Infanterie beginnen“** startet, führt ein kleines Spezialkräfte-Team (Sie + 4 Mann, KI) und bekommt nur
-Infanterie-Einsätze – jeweils **drei zur Auswahl** im Briefing (Tasten **1–3** bzw. **◀ ▶**, oder antippen):
+Infanterie-Einsätze – jeweils **vier zur Auswahl** im Briefing (Tasten **1–4** bzw. **◀ ▶**, oder antippen):
 
 - **Aufträge:** Raid (Feindstellung ausheben), Zugriff auf eine Zielperson (festnehmen und mitnehmen), Waffenlager sprengen
   (2–3 s am Lager stehen, dann 25 s Abstand gewinnen), Geiselbefreiung.
-- **Infiltration:** *To the X* – der Hubschrauber setzt das Team direkt am Objekt ab; *Walk-in* – Absetzen 0,5–0,9 km abseits,
+- **Kennung:** Feinde tragen einen kleinen roten Marker, eigene Kräfte einen blauen.
+- **Begleitschutz:** Bei Transportaufträgen fliegt ein KI-Kampfhubschrauber (Cobra/Apache/Tiger/Mi-24) mit.
+- **Infiltration:** *Fallschirm* – Sprung aus ca. 330 m über der Absprungzone (Schirm öffnet automatisch, Leertaste früher, Steuern mit Laufen/Stick); *To the X* – der Hubschrauber setzt das Team direkt am Objekt ab; *Walk-in* – Absetzen 0,5–0,9 km abseits,
   dann Fußmarsch; *Kfz* – mit dem Fahrzeug der FOB bis zum Absitzpunkt, die letzten ~400 m zu Fuß.
 - **Team:** folgt Ihnen in Formation, sitzt mit Ihnen auf und ab und bekämpft Feinde in Sichtweite.
 - **Exfil:** Der Hubschrauber holt das Team an der LZ bzw. einem Exfil-Punkt ab (hinlaufen – das Team steigt automatisch ein),

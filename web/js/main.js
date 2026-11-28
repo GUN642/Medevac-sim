@@ -1482,7 +1482,7 @@ class Game {
         const M = this.missions;
         const off = this.hud.briefOpen && M.offerInfo();
         if (off && off.t.length > 1 && this.topOverlay() === $('briefing')) {
-          const pick = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2 }[a];
+          const pick = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2, num4: 3 }[a];
           if (pick !== undefined) { M.choose(pick); continue; }
           if (a === 'nav-left' || a === 'nav-right' || a === 'dpad-left' || a === 'dpad-right') { M.choose(off.sel + (a.endsWith('right') ? 1 : -1)); continue; }
         }
@@ -1716,6 +1716,7 @@ class Game {
 
     if (this.role === 'client') { this.units.updateMirror(dt); this.air.updateMirror(dt); }
     else { this.units.update(dt); this.units.updateFobAttack(dt); this.fobAttack = !!this.units.attack || !!this.units.raid; this.air.update(dt); }
+    this.units.updateMarkers();
     this.mounts.update(dt);
     this.vehicles.update(dt);
     if (this.soldier.drive && (!this.soldier.alive || this.seat !== 'foot')) this.vehicles.exit();
@@ -1855,7 +1856,7 @@ class Game {
   heliEvent(h, ev) {
     const mine = h === this.heli;
     if (ev === 'impact') this.audio.boom(this.camera.position.distanceTo(h.pos));
-    if (!mine) return;
+    if (!mine || this.seat === 'foot') return;   // zu Fuß hört man den Bordfunk nicht
     if (ev === 'hardlanding') { this.radioOnce('hl', 5, 'Autsch! Das war eine harte Landung!', 'Crew'); this.hud.damageFlash(0.4); this.audio.hit(); }
     else if (ev === 'flameout') this.radio('TRIEBWERK AUS! Treibstoff leer – Autorotation einleiten! Kollektiv runter, Fahrt halten, kurz vor dem Boden abfangen.', 'Crew', true, true);
     else if (ev === 'enginefail') { this.radio('TRIEBWERK GETROFFEN – ES IST AUS! Autorotation: Kollektiv runter, Fahrt halten, kurz vor dem Boden abfangen!', 'Crew', true, true); this.audio.hit(); }

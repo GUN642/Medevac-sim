@@ -13,6 +13,8 @@ EXTRA.sof = sof;   // Spezialkräfte-Einsätze (Start als Infanterie)
 const NATO = ['Kilo', 'Lima', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Tango', 'Victor', 'Whiskey', 'Yankee', 'Zulu', 'Hotel'];
 // Aufträge, bei denen Soldaten/Personen/Ladung transportiert werden (nicht Verwundete)
 const LIFT = ['transport', 'insert', 'exfil', 'resupply', 'vip', 'boat', 'convoy', 'sling', 'auto', 'fastrope', 'fire', 'sof'];
+// Aufträge mit KI-Begleitschutz (Kampfhubschrauber)
+const ESCORTED = ['transport', 'insert', 'exfil', 'resupply', 'vip', 'boat', 'fastrope', 'sof'];
 const TYPE_WEIGHTS = [['medevac', 24], ['transport', 10], ['csar', 9], ['insert', 8], ['exfil', 8], ['resupply', 7], ['recon', 6], ['vip', 5], ['boat', 7], ['sling', 12], ['auto', 4], ['fastrope', 9], ['search', 8]];
 const SMOKES = ['gelb', 'rot', 'grün', 'violett'];
 const SLING_WHAT = { net: 'Netz mit Nachschubkisten', bags: 'Big Bags mit Sandsäcken für den Deich', jeep: 'liegengebliebenes Fahrzeug bergen', howitzer: 'leichte Feldhaubitze (105 mm)', bladder: 'Treibstoffblase (1900 l)', water: 'Trinkwassertanks', container: 'Container mit Notstromaggregat', boat: 'Rettungsboot mit Außenborder' };
@@ -633,6 +635,12 @@ export class Missions {
       this.buildWreck(m);
     }
     acceptMods(this, m);
+    // Transportaufträge: ein KI-Kampfhubschrauber fliegt als Begleitschutz mit
+    if (ESCORTED.includes(m.type) && !(m.type === 'sof' && m.sof.infil === 'veh')) {
+      const mine = g.helis[g.myHeli];
+      const hi = m.type === 'sof' ? m.sof.heli : mine && mine.spec.capacity > 0 && !mine.crashed ? g.myHeli : g.helis.findIndex((x) => x.spec.capacity > 0 && !x.crashed);
+      if (hi >= 0) g.air.escort(hi, m.id);
+    }
     g.radio(this.describe(m).radio, m.unit);
     if (m.from.kind === 'fob' && m.type !== 'sling' && m.type !== 'fire' && m.type !== 'sof') g.radio(`TOC: Die Truppe wartet neben Pad ${m.from.pad.name}. Landen Sie dort zum Aufnehmen.`, 'TOC');
     this.changed();

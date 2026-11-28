@@ -7,6 +7,7 @@ import { T } from './theme.js';
 import { HALF } from './config.js';
 import { rand, dist2, bearing, dirName, fmtDist, fmtBearing } from './util.js';
 import { P, merge, vcMat } from './models.js';
+import { canopyMesh } from './soldier.js';
 
 const NATO = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel', 'India', 'Kilo', 'Lima', 'Mike'];
 const P_KNEEL = 1;
@@ -18,6 +19,7 @@ export const INFIL = {
   x: { short: 'TO THE X', name: 'Hubschrauber – Landung direkt am Objekt (To the X)' },
   walk: { short: 'WALK-IN', name: 'Hubschrauber – Absetzen abseits, Fußmarsch zum Objekt (Walk-in)' },
   veh: { short: 'KFZ', name: 'Fahrzeug – Fahrt bis zum Absitzpunkt, letzte Meter zu Fuß' },
+  para: { short: 'FALLSCHIRM', name: 'Fallschirmsprung aus dem Hubschrauber über der Absprungzone, dann Fußmarsch' },
 };
 
 const OBJ = {
@@ -84,13 +86,13 @@ export const sof = {
     const g = M.game, w = g.world;
     const heli = g.helis.findIndex((h) => h.spec.capacity >= TEAM + 1);
     const veh = (g.vehicles && g.vehicles.list || []).filter((V) => V.drivable && !V.dead);
-    const kinds = ['x', 'walk', 'veh'].filter((k) => (k === 'veh' ? veh.length > 0 : heli >= 0));
+    const kinds = ['x', 'walk', 'veh', 'para'].filter((k) => (k === 'veh' ? veh.length > 0 : heli >= 0));
     if (!kinds.length) return [];
-    while (kinds.length < 3) kinds.push(heli >= 0 ? rand.pick(['x', 'walk']) : 'veh');
+    while (kinds.length < 4) kinds.push(heli >= 0 ? rand.pick(['x', 'walk', 'para']) : 'veh');
     const objs = Object.keys(OBJ).sort(() => rand() - 0.5);
     const out = [];
     const used = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < kinds.length; i++) {
       // keine passende Strecke/LZ gefunden (z. B. Fluss zwischen FOB und Objekt): andere Infiltrationsart
       const tries = [kinds[i], ...(heli >= 0 ? ['walk', 'x'] : [])];
       for (const k of tries) {
@@ -134,6 +136,13 @@ export const sof = {
         if (!p.lz) continue;
         const dir = Math.atan2(p.lz.z - tgt.z, p.lz.x - tgt.x);
         p.exLz = findLz(w, tgt.x, tgt.z, 450, 800, dir) || p.lz;
+      } else if (infil === 'para') {
+        // Absprungzone: freie Fläche 0,9–1,5 km vom Objekt (Landung außer Hörweite)
+        p.dz = findLz(w, tgt.x, tgt.z, 900, 1500);
+        if (!p.dz) continue;
+        const dir = Math.atan2(p.dz.z - tgt.z, p.dz.x - tgt.x);
+        p.exLz = findLz(w, tgt.x, tgt.z, 450, 800, dir) || findLz(w, tgt.x, tgt.z, 450, 800);
+        if (!p.exLz) continue;
       } else {
         // Absitzpunkt 350–450 m vor dem Objekt, auf der Linie von der FOB
         const L = Math.hypot(tgt.x - f.x, tgt.z - f.z), back = 350 + rand() * 100;
@@ -141,7 +150,7 @@ export const sof = {
         if (w.height(dx, dz) < 1 || !landPath(w, f.x, f.z, dx, dz)) continue;
         p.dis = { x: dx, z: dz, y: w.height(dx, dz) };
       }
-      for (const q of [p.lz, p.exLz, p.dis]) if (q) q.name = q === p.dis ? 'Absitzpunkt' : q === p.exLz && q !== p.lz ? `Exfil ${rand.pick(NATO)}` : `LZ ${rand.pick(NATO)}`;
+      for (const q of [p.lz, p.exLz, p.dis, p.dz]) if (q) q.name = q === p.dis ? 'Absitzpunkt' : q === p.dz ? `DZ ${rand.pick(NATO)}` : q === p.exLz && q !== p.lz ? `Exfil ${rand.pick(NATO)}` : `LZ ${rand.pick(NATO)}`;
       return p;
     }
     return null;
@@ -157,7 +166,7 @@ export const sof = {
     m.from = M.fobPoint(w.fob.pads.troop);
     m.to = { name: p.tgt.name, short: p.tgt.name, x: p.tgt.x, z: p.tgt.z, y: p.tgt.y, kind: 'sof', radius: 60 };
     m.sof = {
-      infil: p.infil, obj: p.obj, heli: p.heli, tgt: p.tgt, lz: p.lz || null, exLz: p.exLz || null, dis: p.dis || null,
+      infil: p.infil, obj: p.obj, heli: p.heli, tgt: p.tgt, lz: p.lz || null, exLz: p.exLz || null, dis: p.dis || null, dz: p.dz || null,
       stage: 'brief', guards: 8 + Math.floor(rand() * 5) + Math.min(5, Math.floor(M.count / 3)), killed: 0, total: 0, done: false,
     };
   },
@@ -170,13 +179,14 @@ export const sof = {
     rows.push(['Richtung / Entfernung', `${fmtBearing(b)} (${dirName(b)}) · ${fmtDist(d)} ab FOB`]);
     if (S.infil === 'x') rows.push(['Infiltration', `${INFIL.x.name} · ${S.lz.name}, ca. ${Math.round(dist2(S.lz.x, S.lz.z, S.tgt.x, S.tgt.z))} m vom Objekt`]);
     else if (S.infil === 'walk') rows.push(['Infiltration', `${INFIL.walk.name} · ${S.lz.name}, ca. ${fmtDist(dist2(S.lz.x, S.lz.z, S.tgt.x, S.tgt.z))} Fußmarsch`]);
+    else if (S.infil === 'para') rows.push(['Infiltration', `${INFIL.para.name} · ${S.dz.name}, ca. ${fmtDist(dist2(S.dz.x, S.dz.z, S.tgt.x, S.tgt.z))} Fußmarsch · Absprung aus ca. 330 m, Schirm öffnet automatisch`]);
     else rows.push(['Infiltration', `${INFIL.veh.name} · ca. ${fmtDist(dist2(S.dis.x, S.dis.z, S.tgt.x, S.tgt.z))} zu Fuß ab Absitzpunkt`]);
     rows.push(['Team', `Sie + ${TEAM} Mann (${m.unit})`]);
     rows.push(['Feindlage', `ca. ${S.guards} Kämpfer im Objekt, Posten im Umkreis${S.obj === 'hvt' ? ' – Zielperson nicht verletzen!' : S.obj === 'hostage' ? ' – Geisel wird im Objekt festgehalten' : ''}`, 'hot']);
     rows.push(['Exfiltration', S.infil === 'veh' ? 'mit dem Fahrzeug zurück zur FOB' : S.exLz === S.lz ? `Hubschrauber holt das Team bei ${S.lz.name} ab` : `Hubschrauber holt das Team bei ${S.exLz.name} ab (andere Seite des Objekts)`]);
     const off = M.offerInfo();
-    if (off && off.t.length > 1) rows.push(['Auswahl', 'Einsatz oben wählen – Tasten 1–3 bzw. ◀ ▶']);
-    const how = S.infil === 'x' ? 'Wir gehen direkt aufs Objekt' : S.infil === 'walk' ? `Absetzen bei ${S.lz.name}, dann zu Fuß` : 'Wir fahren mit dem Fahrzeug raus';
+    if (off && off.t.length > 1) rows.push(['Auswahl', 'Einsatz oben wählen – Tasten 1–4 bzw. ◀ ▶']);
+    const how = S.infil === 'x' ? 'Wir gehen direkt aufs Objekt' : S.infil === 'walk' ? `Absetzen bei ${S.lz.name}, dann zu Fuß` : S.infil === 'para' ? `Sprung über ${S.dz.name}, dann zu Fuß` : 'Wir fahren mit dem Fahrzeug raus';
     return `„${g.callsign}, hier TOC. ${m.unit} – ${OBJ[S.obj].task} bei ${S.tgt.name}. ${how}. Viel Glück.“`;
   },
 
@@ -227,7 +237,7 @@ export const sof = {
     if (g.owns(S.heli) && (h.crashed || dist2(h.pos.x, h.pos.z, g.world.fob.x, g.world.fob.z) > 400)) g.resetHeli(S.heli);
     h.aiPickup = null;
     g.requestSeat(g.myId, S.heli, 'pax', true);
-    g.radio(`${m.unit.split(' ')[0]}: Team sitzt auf – ${S.lz.name}, ${S.infil === 'x' ? 'direkt aufs Objekt' : 'Walk-in'}. Abflug!`, 'Team');
+    g.radio(S.infil === 'para' ? `${m.unit.split(' ')[0]}: Team sitzt auf – Fallschirme geprüft, Absprung über ${S.dz.name}. Abflug!` : `${m.unit.split(' ')[0]}: Team sitzt auf – ${S.lz.name}, ${S.infil === 'x' ? 'direkt aufs Objekt' : 'Walk-in'}. Abflug!`, 'Team');
   },
 
   mountVehicle(M) {
@@ -259,10 +269,15 @@ export const sof = {
     if (ai) {
       // KI-Pilot: nur fliegen, wenn der Spieler an Bord ist
       if (!this.anyAboard(g, h)) return null;
+      if (S.stage === 'infil' && S.infil === 'para') {
+        // in Sprunghöhe über die Absprungzone
+        const far = dist2(h.pos.x, h.pos.z, S.dz.x, S.dz.z) > 500;
+        return { ...wp(S.dz, S.dz.name, 60), hover: 330, fast: far };
+      }
       if (S.stage === 'infil') return wp(S.lz, S.lz.name, 30);
       return wp(pad, 'FOB', 12);
     }
-    if (S.stage === 'infil') return S.infil === 'veh' ? wp(S.dis, 'Absitzpunkt', 40) : wp(S.lz, S.lz.name, 30);
+    if (S.stage === 'infil') return S.infil === 'veh' ? wp(S.dis, 'Absitzpunkt', 40) : S.infil === 'para' ? wp(S.dz, S.dz.name, 60) : wp(S.lz, S.lz.name, 30);
     if (S.stage === 'approach' || S.stage === 'action') {
       if (S.stage === 'action' && S.cache && !S.cache.armed) return wp(S.cache, 'Waffenlager', 6);
       return wp(S.tgt, S.tgt.name, 60);
@@ -291,6 +306,19 @@ export const sof = {
       if (S.infil === 'veh') {
         if (onFoot && (dist2(pp.x, pp.z, S.dis.x, S.dis.z) < 80 || dT < 500)) { S.stage = 'approach'; g.radio(`${m.unit.split(' ')[0]}: Absitzen – ab hier zu Fuß. ${fmtDist(dT)} bis zum Objekt, leise vorgehen.`, 'Team'); M.changed(); }
         else if (Sd.drive && dist2(pp.x, pp.z, S.dis.x, S.dis.z) < 60 && !S.disWarn) { S.disWarn = true; g.radio('Team: Absitzpunkt erreicht – aussteigen (E/Ⓐ).', 'Team'); }
+      } else if (S.infil === 'para') {
+        if (h && this.anyAboard(g, h) && !h.crashed && !h.contact && dist2(h.pos.x, h.pos.z, S.dz.x, S.dz.z) < 140 && h.agl > 170) {
+          const right = new THREE.Vector3(1, 0, 0).applyQuaternion(h.quat);
+          g.crews[S.heli].pax.slice().forEach((pid, k) => {
+            g.requestSeat(pid, S.heli, 'foot', true);
+            const x = h.pos.x + right.x * (2.5 + k * 3) - h.vel.x * k * 0.6, z = h.pos.z + right.z * (2.5 + k * 3) - h.vel.z * k * 0.6, y = h.pos.y - 2;
+            if (pid === g.myId) Sd.startPara(x, y, z);
+            else if (g.net) g.net.sendTo(pid, { t: 'para', x, y, z });
+          });
+          S.stage = 'approach';
+          g.radio(`Crew: Grünes Licht – Absprung! ${fmtDist(dist2(S.dz.x, S.dz.z, S.tgt.x, S.tgt.z))} bis zum Objekt.`, 'Crew', true);
+          M.changed();
+        } else if (onFoot && !Sd.drive && !Sd.para && h && !this.aboard(g, h) && dT < 1600) S.stage = 'approach';   // anders hingekommen
       } else if (h && this.anyAboard(g, h) && h.contact && !h.crashed && dist2(h.pos.x, h.pos.z, S.lz.x, S.lz.z) < 70 && (h.aiGroundT || 0) > 0.8) {
         for (const pid of g.crews[S.heli].pax.slice()) g.requestSeat(pid, S.heli, 'foot', true);
         S.stage = S.infil === 'x' ? 'action' : 'approach';
@@ -343,6 +371,21 @@ export const sof = {
     for (const u of team) {
       const following = !(u.vip && u.held);
       if (following && ride) { u.hidden = true; u.obj.visible = false; continue; }
+      // Fallschirmsprung: das Team schwebt versetzt neben dem Spieler mit herunter
+      if (following && Sd.para) {
+        const k = slot++;
+        const [ox, oz] = SLOTS[k % SLOTS.length];
+        u.hidden = false;
+        u.x = pp.x + rx * ox * 4 + fx * oz * 3; u.z = pp.z + rz * ox * 4 + fz * oz * 3;
+        u.y = Math.max(w.height(u.x, u.z), pp.y + (k % 2 ? 7 : -6) - k * 2);
+        u.obj.position.set(u.x, u.y, u.z);
+        u.obj.rotation.y = yaw;
+        if (!u.canopy) { u.canopy = canopyMesh(); u.obj.add(u.canopy); }
+        u.canopy.visible = Sd.para.open;
+        u.obj.visible = true;
+        continue;
+      }
+      if (u.canopy && u.canopy.visible) { u.canopy.visible = false; U.place(u, u.x, u.z); }
       if (following && u.hidden) {
         // absitzen: neben dem Spieler auftauchen
         u.hidden = false;
@@ -535,8 +578,10 @@ export const sof = {
     let step = '';
     if (S.stage === 'infil') {
       if (S.infil === 'veh') step = Sd.drive ? `Zum Absitzpunkt fahren – noch ${fmtDist(dist2(pp.x, pp.z, S.dis.x, S.dis.z))}` : 'Ins Fahrzeug einsteigen (E/Ⓐ) und zum Absitzpunkt fahren';
+      else if (S.infil === 'para') step = `Anflug auf Absprungzone ${S.dz.name} – Absprung erfolgt automatisch`;
       else step = `Anflug auf ${S.lz.name} – das Team steigt nach der Landung aus`;
-    } else if (S.stage === 'approach') step = `Zu Fuß zum Objekt ${S.tgt.name} – noch ${fmtDist(dT)} (${dirName(bearing(pp.x, pp.z, S.tgt.x, S.tgt.z))})`;
+    } else if (Sd.para) step = Sd.para.open ? `Am Schirm – mit Laufen/Stick steuern (vor: schneller, links/rechts: kurven) · Ziel ${S.dz.name}` : 'Freifall – Schirm öffnet automatisch (Leertaste: sofort öffnen)';
+    else if (S.stage === 'approach') step = `Zu Fuß zum Objekt ${S.tgt.name} – noch ${fmtDist(dT)} (${dirName(bearing(pp.x, pp.z, S.tgt.x, S.tgt.z))})`;
     else if (S.stage === 'action') {
       const v = g.units.friendlies.find((u) => u.missionId === m.id && u.vip);
       if (S.obj === 'raid') step = `Objekt ausheben – noch ca. ${left} Kämpfer`;
@@ -552,7 +597,7 @@ export const sof = {
 
   score(M, m) {
     const S = m.sof;
-    const base = 650 + S.killed * 25 + (S.obj === 'hvt' || S.obj === 'hostage' ? 250 : S.obj === 'cache' ? 150 : 0) + (S.infil === 'walk' ? 120 : S.infil === 'x' ? 80 : 60);
+    const base = 650 + S.killed * 25 + (S.obj === 'hvt' || S.obj === 'hostage' ? 250 : S.obj === 'cache' ? 150 : 0) + (S.infil === 'para' ? 160 : S.infil === 'walk' ? 120 : S.infil === 'x' ? 80 : 60);
     return { base, what: `${OBJ[S.obj].what} (${INFIL[S.infil].short}, ${S.killed} Feinde)`, hard: true };
   },
 };

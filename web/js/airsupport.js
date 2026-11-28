@@ -13,7 +13,10 @@ export const SUPPORT = {
   f4: { name: 'F-4 Phantom', call: 'Gunfighter 4', cooldown: 120, desc: 'Napalm-Abwurf entlang der Feindstellung' },
   su25: { name: 'Su-25 „Grach“', call: 'Grach 0-7', cooldown: 120, desc: 'zwei Tiefflug-Angriffe mit S-8-Raketen' },
 };
-const KINDS = ['ah64', 'f16', 'a10', 'f4', 'su25'];
+const KINDS = ['ah64', 'f16', 'a10', 'f4', 'su25', 'esc_ah1', 'esc_ah64', 'esc_tiger', 'esc_mi24'];
+// KI-Begleitschutz bei Transportaufträgen: Kampfhubschrauber je Einsatzgebiet
+const ESCORT = { vietnam: 'ah1', afghanistan: 'ah64', mali: 'tiger', ukraine: 'mi24' };
+const isRotor = (k) => k === 'ah64' || k.startsWith('esc_');
 export function supportKinds() { return T.peaceful ? [] : T.id === 'afghanistan' ? ['ah64', 'f16', 'a10'] : T.id === 'mali' ? ['f16', 'a10'] : T.id === 'ukraine' ? ['f16', 'su25'] : ['f4']; }
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -96,7 +99,7 @@ export class AirSupport {
   }
 
   makeModel(kind) {
-    const m = kind === 'ah64' ? buildHeliModel(HELI_TYPES.ah64, { number: '09-05603' }) : null;
+    const m = kind === 'ah64' ? buildHeliModel(HELI_TYPES.ah64, { number: '09-05603' }) : kind.startsWith('esc_') ? buildHeliModel(HELI_TYPES[kind.slice(4)], {}) : null;
     const grp = m ? m.group : buildJet(kind);
     if (m) {
       for (const p of m.pilots) p.group.visible = true;
@@ -114,7 +117,7 @@ export class AirSupport {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const o = this.list[i];
       o.t += dt;
-      const done = o.kind === 'ah64' ? this.updateApache(o, dt) : this.updateJet(o, dt);
+      const done = o.esc ? this.updateEscort(o, dt) : o.kind === 'ah64' ? this.updateApache(o, dt) : this.updateJet(o, dt);
       this.place(o, dt);
       if (done) { g.scene.remove(o.model); this.list.splice(i, 1); }
     }
@@ -139,7 +142,7 @@ export class AirSupport {
       const pitch = Math.atan2(o.vel.y, Math.hypot(o.vel.x, o.vel.z));
       o.yaw = yaw; o.pitch = pitch;
     }
-    if (o.kind === 'ah64') { o.yaw = o.yawOverride ?? o.yaw; o.pitch = -Math.min(0.2, Math.hypot(o.vel.x, o.vel.z) * 0.004); }
+    if (isRotor(o.kind)) { o.yaw = o.yawOverride ?? o.yaw; o.pitch = -Math.min(0.2, Math.hypot(o.vel.x, o.vel.z) * 0.004); }
     m.rotation.set(o.pitch || 0, o.yaw || 0, o.roll || 0, 'YXZ');
     if (m.userData.spin) for (const [obj, axis, rate] of m.userData.spin) obj.rotation[axis] += rate * dt;
   }
@@ -273,6 +276,72 @@ export class AirSupport {
     return false;
   }
 
+  // ------------------------------------------------------------ Begleitschutz (Host)
+  // Kampfhubschrauber begleitet den Transporthubschrauber i, solange der Auftrag läuft
+  escort(i, missionId) {
+    const g = this.g, w = g.world, type = ESCORT[T.id], h = g.helis[i];
+    if (T.peaceful || !type || !h || this.list.some((o) => o.esc && o.missionId === missionId)) return;
+    const f = w.fob, sp = HELI_TYPES[type];
+    const o = {
+      id: this.uid++, kind: 'esc_' + type, esc: true, heli: i, missionId, t: 0, fireT: 3, state: 'escort', call: sp.callsign || 'Escort',
+      pos: new THREE.Vector3(f.x + 70, w.groundHeight(f.x + 70, f.z + 40) + 25, f.z + 40), center: { x: h.pos.x, z: h.pos.z },
+    };
+    o.vel = new THREE.Vector3();
+    o.model = this.makeModel(o.kind);
+    this.list.push(o);
+    g.radio(`${o.call}: ${sp.short} als Begleitschutz – wir bleiben an ${g.helis.length > 1 || i !== g.myHeli ? `${h.spec.short} #${i + 1}` : 'euch'} dran und halten die LZ frei.`, o.call);
+  }
+
+  updateEscort(o, dt) {
+    const g = this.g, w = g.world, M = g.missions, f = w.fob;
+    const m = M.current, h = g.helis[o.heli];
+    if (o.state !== 'rtb' && (!m || m.id !== o.missionId || M.phase !== 'active' || !h || h.crashed)) {
+      o.state = 'rtb';
+      g.radio(`${o.call}: Auftrag beendet – Begleitschutz kehrt zur ${T.fobName} zurück.`, o.call);
+    }
+    let goal, alt, face = null, follow = null;
+    const gy = w.groundHeight(o.pos.x, o.pos.z);
+    if (o.state === 'rtb') {
+      goal = { x: f.x, z: f.z }; alt = 60;
+      if (dist2(o.pos.x, o.pos.z, f.x, f.z) < 150) return true;
+    } else {
+      const atFob = dist2(h.pos.x, h.pos.z, f.x, f.z) < 350;
+      o.center.x = h.pos.x; o.center.z = h.pos.z;
+      if (h.contact && atFob) {
+        // Transporter steht in der FOB: daneben warten
+        goal = { x: f.x + 70, z: f.z + 40 }; alt = 25;
+      } else if (h.contact || h.speed < 8) {
+        // Transporter am Boden oder im Schwebeflug: LZ umkreisen und Feinde bekämpfen
+        const a = Math.atan2(o.pos.z - h.pos.z, o.pos.x - h.pos.x) + 0.4;
+        goal = { x: h.pos.x + Math.cos(a) * 260, z: h.pos.z + Math.sin(a) * 260 }; alt = 85; face = h.pos;
+      } else {
+        // Formation: rechts hinten versetzt, etwas höher
+        const fx = h.fwd.x, fz = h.fwd.z, L = Math.hypot(fx, fz) || 1, ux = fx / L, uz = fz / L;
+        goal = { x: h.pos.x - ux * 45 - uz * 40, z: h.pos.z - uz * 45 + ux * 40 };
+        alt = Math.max(35, h.agl + 20);
+        follow = h.vel;
+      }
+      if (!atFob || !h.contact) this.apacheFire(o, dt);
+    }
+    const dx = goal.x - o.pos.x, dz = goal.z - o.pos.z;
+    const k = follow ? 0.5 : 0.3;
+    let vx = dx * k + (follow ? follow.x : 0), vz = dz * k + (follow ? follow.z : 0);
+    const sp = Math.hypot(vx, vz), max = o.state === 'rtb' ? 55 : 85;
+    if (sp > max) { vx *= max / sp; vz *= max / sp; }
+    o.vel.x += (vx - o.vel.x) * Math.min(1, dt * 1.2);
+    o.vel.z += (vz - o.vel.z) * Math.min(1, dt * 1.2);
+    let gmax = gy;
+    for (const t of [0.4, 1]) gmax = Math.max(gmax, w.groundHeight(o.pos.x + o.vel.x * 5 * t, o.pos.z + o.vel.z * 5 * t));
+    o.vel.y = clamp((gmax + alt - o.pos.y) * 0.6, -14, 14);
+    o.pos.addScaledVector(o.vel, dt);
+    const hv = Math.hypot(o.vel.x, o.vel.z);
+    const want = face ? Math.atan2(-(face.x - o.pos.x), -(face.z - o.pos.z)) : hv > 6 ? Math.atan2(-o.vel.x, -o.vel.z) : (o.hdg ?? 0);
+    const e = Math.atan2(Math.sin(want - (o.hdg ?? want)), Math.cos(want - (o.hdg ?? want)));
+    o.hdg = (o.hdg ?? want) + clamp(e, -dt * 1.2, dt * 1.2);
+    o.yawOverride = o.hdg;
+    return false;
+  }
+
   apacheFire(o, dt) {
     const g = this.g, w = g.world;
     o.fireT -= dt;
@@ -372,7 +441,7 @@ export class AirSupport {
     let jet = 0, jetRate = 1, rotor = 0;
     for (const o of this.list.concat([...this.mirror.values()])) {
       const d = cam.distanceTo(o.pos || o.model.position);
-      if (o.kind === 'ah64') rotor = Math.max(rotor, Math.min(0.7, 120 / Math.max(60, d)));
+      if (isRotor(o.kind)) rotor = Math.max(rotor, Math.min(0.7, 120 / Math.max(60, d)));
       else { const gn = Math.min(0.9, 500 / Math.max(150, d)); if (gn > jet) { jet = gn; jetRate = 0.8 + Math.min(0.6, 300 / Math.max(200, d)); } }
     }
     g.audio.setLoop('jet', jet * 0.6, jetRate, 700 + jet * 900);

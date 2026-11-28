@@ -451,7 +451,7 @@ const EN = {
   'Raketen: R · Miniguns: Ⓐ halten': 'Rockets: R · Miniguns: hold Ⓐ', 'Raketen: RAKETE · Miniguns: FEUER halten': 'Rockets: ROCKET · Miniguns: hold FIRE',
   'Raketen: G · Miniguns: V halten (bzw. Linksklick bei Maussteuerung)': 'Rockets: G · Miniguns: hold V (or left click with mouse flying)',
   'Feuerkampf': 'Firefight', 'Infiltration': 'Infiltration', 'Exfiltration': 'Exfiltration', 'Feindlage': 'Enemy situation', 'Auswahl': 'Choice', 'Team': 'Team', 'Objekt': 'Objective',
-  'Einsatz oben wählen – Tasten 1–3 bzw. ◀ ▶': 'Pick a mission above – keys 1–3 or ◀ ▶',
+  'Einsatz oben wählen – Tasten 1–4 bzw. ◀ ▶': 'Pick a mission above – keys 1–4 or ◀ ▶',
   'Neuer Auftrag – Einsatz wählen und bestätigen': 'New mission – pick one and confirm',
   'Feindstellung ausheben – alle Kämpfer im Objekt ausschalten': 'Raid the enemy position – take out all fighters on the objective',
   'Zielperson (HVT) lebend festnehmen und ausfliegen': 'Capture the high-value target alive and fly him out',
@@ -475,6 +475,9 @@ const EN = {
   'Hubschrauber – Absetzen abseits, Fußmarsch zum Objekt (Walk-in)': 'Helicopter – offset insertion, walk in to the objective',
   'Fahrzeug – Fahrt bis zum Absitzpunkt, letzte Meter zu Fuß': 'Vehicle – drive to the dismount point, last stretch on foot',
   'Absitzpunkt': 'Dismount point', 'Waffenlager': 'Weapons cache',
+  'Gelandet – Schirm ab, sammeln!': 'Landed – chute off, regroup!',
+  'Fallschirmsprung aus dem Hubschrauber über der Absprungzone, dann Fußmarsch': 'Parachute jump from the helicopter over the drop zone, then on foot',
+  'Freifall – Schirm öffnet automatisch (Leertaste: sofort öffnen)': 'Free fall – canopy opens automatically (Space: open now)',
 };
 
 // Vorlagen mit Platzhaltern
@@ -771,7 +774,7 @@ const EN_T = {
   'Ein Weizenfeld bei {0} brennt nach Beschuss – das Feuer läuft auf das Dorf zu': 'A wheat field near {0} is burning after shelling – the fire is heading for the village',
   'Crew: RAKETENSTART auf {0} Uhr! Flares!': "Crew: MISSILE LAUNCH, {0} o'clock! Flares!",
   'Crew: Noch {0} Flares.': 'Crew: {0} flares left.',
-  'RAID · {0}': 'RAID · {0}', 'ZUGRIFF – ZIELPERSON · {0}': 'CAPTURE – HVT · {0}', 'WAFFENLAGER SPRENGEN · {0}': 'DESTROY CACHE · {0}', 'GEISELBEFREIUNG · {0}': 'HOSTAGE RESCUE · {0}',
+  'RAID · {0}': 'RAID · {0}', 'ZUGRIFF – ZIELPERSON · {0}': 'CAPTURE – HVT · {0}', 'WAFFENLAGER SPRENGEN · {0}': 'DESTROY CACHE · {0}', 'FALLSCHIRM': 'PARACHUTE', 'GEISELBEFREIUNG · {0}': 'HOSTAGE RESCUE · {0}',
   'Objekt {0}': 'Objective {0}', 'Exfil {0}': 'Exfil {0}',
   '{0} · Planquadrat {1}': '{0} · grid {1}', '{0} ab FOB': '{0} from FOB',
   '{0} · {1}, ca. {2} m vom Objekt': '{0} · {1}, approx. {2} m from the objective',
@@ -815,6 +818,16 @@ const EN_T = {
   'Ladung scharf – {0} s – Abstand halten!': 'Charge armed – {0} s – get clear!',
   '{0} · {1}/{2} Feinde': '{0} · {1}/{2} enemies',
   '{0} ({1}, {2} Feinde)': '{0} ({1}, {2} enemies)',
+  '{0}: Team sitzt auf – Fallschirme geprüft, Absprung über {1}. Abflug!': '{0}: Team is aboard – chutes checked, jumping over {1}. Lifting off!',
+  'Sprung über {0}, dann zu Fuß': 'Jump over {0}, then on foot',
+  '{0} · {1}, ca. {2} Fußmarsch · Absprung aus ca. 330 m, Schirm öffnet automatisch': '{0} · {1}, approx. {2} on foot · jump from approx. 330 m, canopy opens automatically',
+  'Crew: Grünes Licht – Absprung! {0} bis zum Objekt.': 'Crew: Green light – jump! {0} to the objective.',
+  'Anflug auf Absprungzone {0} – Absprung erfolgt automatisch': 'Inbound to drop zone {0} – the jump happens automatically',
+  'Am Schirm – mit Laufen/Stick steuern (vor: schneller, links/rechts: kurven) · Ziel {0}': 'Under canopy – steer with move keys/stick (forward: faster, left/right: turn) · target {0}',
+  'DZ {0}': 'DZ {0}',
+  '{0}: {1} als Begleitschutz – wir bleiben an {2} dran und halten die LZ frei.': '{0}: {1} flying escort – we stay on {2} and keep the LZ clear.',
+  'euch': 'you',
+  '{0}: Auftrag beendet – Begleitschutz kehrt zur {1} zurück.': '{0}: Mission complete – escort returning to {1}.',
 };
 
 const exact = new Map(Object.entries(EN));

@@ -512,6 +512,7 @@ export class Net {
       case 'dmg': if (g.owns(m.i)) g.damageHeli(g.helis[m.i], m.a); break;
       case 'reset': if (g.owns(m.i)) g.respawnHeli(m.i); break;
       case 'radio': g.hud.radio(m.x, m.f, m.u); g.audio.radio(); break;
+      case 'para': if (g.seat === 'foot') g.soldier.startPara(m.x, m.y, m.z); break;
       case 'chat': g.comms.onClientChat(m); break;
       case 'vids': g.comms.onVids(m.l); break;
       case 'ptt': g.comms.onPtt(m.p, !!m.on, String(m.n || '').slice(0, 16)); break;
