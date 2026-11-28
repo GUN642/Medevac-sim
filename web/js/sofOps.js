@@ -57,7 +57,17 @@ function landPath(w, ax, az, bx, bz) {
   return true;
 }
 
-// Ebene, baumfreie Landefläche im Ring rMin..rMax um (cx, cz)
+// Zu Fuß erreichbar? Gerade Linie ohne tiefes Wasser (Flüsse kann man nicht durchqueren, nur durchwaten)
+function footPath(w, ax, az, bx, bz) {
+  const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 6);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    if (w.height(ax + (bx - ax) * t, az + (bz - az) * t) < -0.5) return false;
+  }
+  return true;
+}
+
+// Ebene, baumfreie Landefläche im Ring rMin..rMax um (cx, cz), von der aus man das Objekt zu Fuß erreicht
 function findLz(w, cx, cz, rMin, rMax, avoidDir = null) {
   for (let k = 0; k < 260; k++) {
     let a = rand() * Math.PI * 2;
@@ -75,6 +85,7 @@ function findLz(w, cx, cz, rMin, rMax, avoidDir = null) {
     if (w.treeContact && w.treeContact(x, z, 12, h, h + 25)) continue;
     if (w.houses && w.houses.some((hs) => dist2(hs.x, hs.z, x, z) < (hs.r || 6) + 12)) continue;
     if (dist2(x, z, w.fob.x, w.fob.z) < 500) continue;
+    if (!footPath(w, x, z, cx, cz)) continue;
     return { x, z, y: h };
   }
   return null;
@@ -137,8 +148,8 @@ export const sof = {
         const dir = Math.atan2(p.lz.z - tgt.z, p.lz.x - tgt.x);
         p.exLz = findLz(w, tgt.x, tgt.z, 450, 800, dir) || p.lz;
       } else if (infil === 'para') {
-        // Absprungzone: freie Fläche 0,9–1,5 km vom Objekt (Landung außer Hörweite)
-        p.dz = findLz(w, tgt.x, tgt.z, 900, 1500);
+        // Absprungzone: freie Fläche 0,5–0,85 km vom Objekt (Landung außer Hörweite, kurzer Fußmarsch)
+        p.dz = findLz(w, tgt.x, tgt.z, 500, 850) || findLz(w, tgt.x, tgt.z, 400, 1000);
         if (!p.dz) continue;
         const dir = Math.atan2(p.dz.z - tgt.z, p.dz.x - tgt.x);
         p.exLz = findLz(w, tgt.x, tgt.z, 450, 800, dir) || findLz(w, tgt.x, tgt.z, 450, 800);
@@ -147,7 +158,7 @@ export const sof = {
         // Absitzpunkt 350–450 m vor dem Objekt, auf der Linie von der FOB
         const L = Math.hypot(tgt.x - f.x, tgt.z - f.z), back = 350 + rand() * 100;
         const dx = tgt.x - (tgt.x - f.x) / L * back, dz = tgt.z - (tgt.z - f.z) / L * back;
-        if (w.height(dx, dz) < 1 || !landPath(w, f.x, f.z, dx, dz)) continue;
+        if (w.height(dx, dz) < 1 || !landPath(w, f.x, f.z, dx, dz) || !footPath(w, dx, dz, tgt.x, tgt.z)) continue;
         p.dis = { x: dx, z: dz, y: w.height(dx, dz) };
       }
       for (const q of [p.lz, p.exLz, p.dis, p.dz]) if (q) q.name = q === p.dis ? 'Absitzpunkt' : q === p.dz ? `DZ ${rand.pick(NATO)}` : q === p.exLz && q !== p.lz ? `Exfil ${rand.pick(NATO)}` : `LZ ${rand.pick(NATO)}`;
