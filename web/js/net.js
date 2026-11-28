@@ -416,7 +416,7 @@ export class Net {
         const name = String(m.name || 'Spieler').slice(0, 16);
         this.players.set(p, { id: p, name });
         g.assignSeat(p);
-        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time });
+        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time, inf: g.infantry ? 1 : 0 });
         this.sendCrews();
         g.radio(`${name} ist dem Einsatz beigetreten.`, 'TOC');
         break;

@@ -8,11 +8,13 @@ export const CHANGELOG = [
   {
     id: '2026-11-28b', date: '28.11.2026',
     de: [
+      'Mehrspieler: In der Lobby gibt es jetzt ALS INFANTERIE ERÖFFNEN – alle starten zu Fuß in der FOB und bekommen die Spezialkräfte-Einsätze (inkl. Auswahl, Team, Fallschirmsprung).',
       'Kennungsmarker: Über Feinden schwebt ein kleiner roter Marker, über eigenen Kräften (Team, Verteidiger, Mitspieler zu Fuß) ein blauer.',
       'Begleitschutz: Bei Transportaufträgen (Truppentransport, Spezialkräfte, Nachschub, VIP, Bootstrupp, Abseilen) fliegt ein KI-Kampfhubschrauber mit – Cobra, Apache, Tiger bzw. Mi-24. Er hält Formation, kreist über der LZ und bekämpft Feinde.',
       'Infanterie-Einsätze: neue Infiltration FALLSCHIRM – Sprung aus ca. 330 m über der Absprungzone, der Schirm öffnet automatisch (Leertaste: früher), gesteuert wird mit Laufen/Stick. Das Team springt mit. Jetzt vier Einsätze zur Auswahl (Tasten 1–4).',
     ],
     en: [
+      'Multiplayer: the lobby now has HOST AS INFANTRY – everyone starts on foot at the FOB and gets the special forces missions (choice, team, parachute jump included).',
       'Identification markers: a small red marker floats above enemies, a blue one above friendly forces (team, defenders, players on foot).',
       'Escort: on transport missions (troop transport, special forces, resupply, VIP, boat team, fast rope) an AI attack helicopter flies along – Cobra, Apache, Tiger or Mi-24. It holds formation, orbits the LZ and engages enemies.',
       'Infantry missions: new PARACHUTE infiltration – jump from about 330 m over the drop zone, the canopy opens automatically (Space: earlier), steer with the move keys/stick. The team jumps with you. Now four missions to choose from (keys 1–4).',

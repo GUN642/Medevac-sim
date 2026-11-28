@@ -501,6 +501,7 @@ class Game {
   }
 
   assignSeat(pid) {
+    if (this.infantry && !T.peaceful) return;   // Infanterie-Spiel: Mitspieler starten zu Fuß
     const order = [[1, 'pilot'], [0, 'left'], [0, 'right'], [1, 'left'], [1, 'right'], [0, 'pilot']];
     for (const [i, s] of order) {
       const hs = this.helis[i] && this.helis[i].spec.seats;
@@ -891,7 +892,14 @@ class Game {
     on('btn-respawn', () => { if (this.seat === 'foot') this.respawnSoldier(); else this.requestRespawn(); });
     on('btn-update', () => PF.appCheckUpdate());
     on('fullmap', () => this.hud.toggleMap(false));
-    on('btn-host', () => this.startHost());
+    on('btn-host', () => { this.infantry = false; this.startHost(); });
+    // Mehrspieler als Infanterie: Spezialkräfte-Einsätze, alle starten zu Fuß in der FOB
+    on('btn-host-foot', () => {
+      if (T.peaceful) return;
+      this.infantry = true;
+      this.startHost();
+      if (this.net && this.seat !== 'foot') this.requestSeat(this.myId, this.myHeli, 'foot', true);
+    });
     on('btn-join-ip', () => {
       const v = ($('mp-ip').value || '').trim();
       if (!v) return;
@@ -1126,6 +1134,7 @@ class Game {
     $('btn-start').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('off', ($('btn-start-foot').disabled = !!T.peaceful));
+    $('btn-host-foot').classList.toggle('hidden', !!T.peaceful);
     $('btn-mp').classList.toggle('hidden', false);
     $('btn-quit').classList.toggle('hidden', !this.started);
     $('btn-quit').textContent = this.role === 'solo' ? 'SPIEL BEENDEN' : this.role === 'host' ? 'MEHRSPIELER BEENDEN' : 'MEHRSPIELER VERLASSEN';
@@ -1355,12 +1364,18 @@ class Game {
     if (this.netTypes) this.helis.forEach((h, i) => this.netTypes[i] && this.setHeliType(i, this.netTypes[i]));
     if (w.heli2 && this.helis.length < 2) this.addHeli();
     for (let i = 0; i < this.helis.length; i++) this.resetHeli(i);
+    this.infantry = !!w.inf;
     this.applyCrews(w.c);
     this.missions.applyNet(w.mission);
     this.netReady = true;
     this.started = true;
     this.startGame();
-    this.radio(`Verbunden mit ${this.playerName(0)}. Sie sind ${SEAT_NAMES[this.seat]} in ${this.heli.spec.short} #${this.myHeli + 1}.`, 'TOC', false, true);
+    if (this.seat === 'foot') {
+      // zu Fuß in der FOB neben Pad H1 aufstellen
+      const p = this.world.fob.pads.troop;
+      this.soldier.spawn(p.x + 18 + rand() * 6, p.z + 10 + rand() * 6, 0);
+      this.radio(`Verbunden mit ${this.playerName(0)}. Sie sind ${this.infantry ? 'im Spezialkräfte-Team' : 'Infanterie'} und stehen in der FOB bei Pad H1.`, 'TOC', false, true);
+    } else this.radio(`Verbunden mit ${this.playerName(0)}. Sie sind ${SEAT_NAMES[this.seat]} in ${this.heli.spec.short} #${this.myHeli + 1}.`, 'TOC', false, true);
   }
 
   onNetStatus(text, err) {

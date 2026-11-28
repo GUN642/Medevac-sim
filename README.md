@@ -173,7 +173,7 @@ Infanterie-Einsätze – jeweils **vier zur Auswahl** im Briefing (Tasten **1–
 - **Exfil:** Der Hubschrauber holt das Team an der LZ bzw. einem Exfil-Punkt ab (hinlaufen – das Team steigt automatisch ein),
   beim Kfz-Einsatz geht es mit dem Fahrzeug zurück zur FOB. Oft rückt danach eine feindliche Eingreiftruppe an.
 - Fallen Sie, bricht das Team den Einsatz ab.
-- **Mehrspieler:** Alle sehen Team, Zielperson/Geisel, Waffenlager und Sprengung sowie die Auswahl im Briefing. Mitspieler
+- **Mehrspieler:** In der Lobby **„Als Infanterie eröffnen“** wählen – alle starten zu Fuß in der FOB. Alle sehen Team, Zielperson/Geisel, Waffenlager und Sprengung sowie die Auswahl im Briefing. Mitspieler
   in der Kabine steigen mit dem Team an der LZ aus und an der Exfil wieder ein (in der Nähe des Hubschraubers).
 
 | | Tastatur / Maus | Switch-Controller | Touch |
