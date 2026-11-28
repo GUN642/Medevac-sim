@@ -29,6 +29,7 @@ const OBJ = {
 
 // Objekte (Kisten), die nur auf dem Host existieren
 const props = new Map();
+const mirrorState = new Map();   // Mitspieler: Darstellungszustand je Auftrag
 
 function cacheMesh() {
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -173,7 +174,8 @@ export const sof = {
     rows.push(['Team', `Sie + ${TEAM} Mann (${m.unit})`]);
     rows.push(['Feindlage', `ca. ${S.guards} Kämpfer im Objekt, Posten im Umkreis${S.obj === 'hvt' ? ' – Zielperson nicht verletzen!' : S.obj === 'hostage' ? ' – Geisel wird im Objekt festgehalten' : ''}`, 'hot']);
     rows.push(['Exfiltration', S.infil === 'veh' ? 'mit dem Fahrzeug zurück zur FOB' : S.exLz === S.lz ? `Hubschrauber holt das Team bei ${S.lz.name} ab` : `Hubschrauber holt das Team bei ${S.exLz.name} ab (andere Seite des Objekts)`]);
-    if (M.offers && M.offers.length > 1 && M.phase === 'briefing') rows.push(['Auswahl', 'Einsatz oben wählen – Tasten 1–3 bzw. ◀ ▶']);
+    const off = M.offerInfo();
+    if (off && off.t.length > 1) rows.push(['Auswahl', 'Einsatz oben wählen – Tasten 1–3 bzw. ◀ ▶']);
     const how = S.infil === 'x' ? 'Wir gehen direkt aufs Objekt' : S.infil === 'walk' ? `Absetzen bei ${S.lz.name}, dann zu Fuß` : 'Wir fahren mit dem Fahrzeug raus';
     return `„${g.callsign}, hier TOC. ${m.unit} – ${OBJ[S.obj].task} bei ${S.tgt.name}. ${how}. Viel Glück.“`;
   },
@@ -198,9 +200,9 @@ export const sof = {
     if (S.obj === 'cache') {
       const mesh = cacheMesh();
       const a = rand() * Math.PI * 2;
-      S.cache = { x: S.tgt.x + Math.cos(a) * 10, z: S.tgt.z + Math.sin(a) * 10, t: 0 };
+      S.cache = { x: S.tgt.x + Math.cos(a) * 10, z: S.tgt.z + Math.sin(a) * 10, t: 0, rot: Math.round(rand() * 600) / 100 };
       mesh.position.set(S.cache.x, w.height(S.cache.x, S.cache.z), S.cache.z);
-      mesh.rotation.y = rand() * 6;
+      mesh.rotation.y = S.cache.rot;
       g.scene.add(mesh);
       props.set(m.id, mesh);
     }
@@ -256,7 +258,7 @@ export const sof = {
     const wp = (p, label, r) => ({ x: p.x, z: p.z, y: p.y ?? g.world.height(p.x, p.z), label, radius: r });
     if (ai) {
       // KI-Pilot: nur fliegen, wenn der Spieler an Bord ist
-      if (!this.aboard(g, h)) return null;
+      if (!this.anyAboard(g, h)) return null;
       if (S.stage === 'infil') return wp(S.lz, S.lz.name, 30);
       return wp(pad, 'FOB', 12);
     }
@@ -270,6 +272,7 @@ export const sof = {
   },
 
   aboard(g, h) { const c = g.crews[h.index]; return !!(c && c.pax.includes(g.myId)); },
+  anyAboard(g, h) { const c = g.crews[h.index]; return !!(c && c.pax.length); },
 
   // ------------------------------------------------------------ Laufzeit (Host)
   update(M, dt) {
@@ -288,8 +291,8 @@ export const sof = {
       if (S.infil === 'veh') {
         if (onFoot && (dist2(pp.x, pp.z, S.dis.x, S.dis.z) < 80 || dT < 500)) { S.stage = 'approach'; g.radio(`${m.unit.split(' ')[0]}: Absitzen – ab hier zu Fuß. ${fmtDist(dT)} bis zum Objekt, leise vorgehen.`, 'Team'); M.changed(); }
         else if (Sd.drive && dist2(pp.x, pp.z, S.dis.x, S.dis.z) < 60 && !S.disWarn) { S.disWarn = true; g.radio('Team: Absitzpunkt erreicht – aussteigen (E/Ⓐ).', 'Team'); }
-      } else if (h && this.aboard(g, h) && h.contact && !h.crashed && dist2(h.pos.x, h.pos.z, S.lz.x, S.lz.z) < 70 && (h.aiGroundT || 0) > 0.8) {
-        g.requestSeat(g.myId, S.heli, 'foot', true);
+      } else if (h && this.anyAboard(g, h) && h.contact && !h.crashed && dist2(h.pos.x, h.pos.z, S.lz.x, S.lz.z) < 70 && (h.aiGroundT || 0) > 0.8) {
+        for (const pid of g.crews[S.heli].pax.slice()) g.requestSeat(pid, S.heli, 'foot', true);
         S.stage = S.infil === 'x' ? 'action' : 'approach';
         g.radio(S.infil === 'x' ? 'Crew: Raus, raus, raus! Objekt direkt voraus!' : `Crew: Raus, raus! Viel Glück – ${fmtDist(dist2(S.lz.x, S.lz.z, S.tgt.x, S.tgt.z))} bis zum Objekt.`, 'Crew');
         M.changed();
@@ -308,7 +311,9 @@ export const sof = {
       else if (h) {
         if (h.crashed && g.owns(S.heli)) { g.resetHeli(S.heli); g.radio(`TOC: Ersatzmaschine startet zur Exfil bei ${S.exLz.name}.`, 'TOC', true); }
         if (!this.aboard(g, h)) h.aiPickup = { x: S.exLz.x, z: S.exLz.z, pid: g.myId, t: g.time, name: S.exLz.name };
-        if (onFoot && !Sd.drive && h.contact && !h.crashed && dist2(h.pos.x, h.pos.z, S.exLz.x, S.exLz.z) < 80 && dist2(pp.x, pp.z, h.pos.x, h.pos.z) < 22) {
+        const atLz = h.contact && !h.crashed && dist2(h.pos.x, h.pos.z, S.exLz.x, S.exLz.z) < 80;
+        if (atLz) for (const ft of g.footTargets()) if (ft.pid !== g.myId && dist2(ft.s.pos.x, ft.s.pos.z, h.pos.x, h.pos.z) < 22 && g.heliLoad(h) < h.spec.capacity) g.requestSeat(ft.pid, S.heli, 'pax', true);
+        if (onFoot && !Sd.drive && atLz && dist2(pp.x, pp.z, h.pos.x, h.pos.z) < 22) {
           h.aiPickup = null;
           g.requestSeat(g.myId, S.heli, 'pax', true);
           S.stage = 'rtb';
@@ -319,7 +324,7 @@ export const sof = {
     }
     if (S.stage === 'rtb') {
       const f = w.fob, pad = f.pads.troop;
-      if (h && this.aboard(g, h) && h.contact && dist2(h.pos.x, h.pos.z, pad.x, pad.z) < 45) { g.requestSeat(g.myId, S.heli, 'foot', true); this.finish(M, m); return true; }
+      if (h && this.aboard(g, h) && h.contact && dist2(h.pos.x, h.pos.z, pad.x, pad.z) < 45) { for (const pid of g.crews[S.heli].pax.slice()) g.requestSeat(pid, S.heli, 'foot', true); this.finish(M, m); return true; }
       if (onFoot && dist2(pp.x, pp.z, f.x, f.z) < 160) { this.finish(M, m); return true; }
     }
     // Abschüsse für die Anzeige
@@ -435,15 +440,44 @@ export const sof = {
     if (S.charge.t > 0) return;
     const c = S.cache;
     S.charge = null;
-    const y = w.height(c.x, c.z);
-    for (let i = 0; i < 4; i++) g.effects.explosion(c.x + rand.range(-3, 3), y + i * 0.6, c.z + rand.range(-3, 3), 1.6);
-    g.audio.boom(g.camera.position.distanceTo(new THREE.Vector3(c.x, y, c.z)));
-    const mesh = props.get(m.id);
-    if (mesh) { g.scene.remove(mesh); props.delete(m.id); }
+    c.boom = true;
+    this.blast(g, m);
+    M.changed();
     for (const e of g.units.enemies) if (e.alive && dist2(e.x, e.z, c.x, c.z) < 20) g.units.killEnemy(e);
     const d = dist2(pp.x, pp.z, c.x, c.z);
     if (g.seat === 'foot' && d < 25) g.damageSoldier(g.myId, Math.round(90 * (1 - d / 25)));
     if (g.seat !== 'foot' || g.soldier.alive) this.objectiveDone(M, m, 'Lager in die Luft geflogen – sekundäre Explosionen! Wir ziehen ab!');
+  },
+
+  // Explosion des Waffenlagers (Host und Mitspieler)
+  blast(g, m) {
+    const c = m.sof.cache, y = g.world.height(c.x, c.z);
+    for (let i = 0; i < 4; i++) g.effects.explosion(c.x + rand.range(-3, 3), y + i * 0.6, c.z + rand.range(-3, 3), 1.6);
+    g.audio.boom(g.camera.position.distanceTo(new THREE.Vector3(c.x, y, c.z)));
+    const mesh = props.get(m.id);
+    if (mesh) { g.scene.remove(mesh); props.delete(m.id); }
+  },
+
+  // Mitspieler: Waffenlager darstellen, Sprengung zeigen, Zündzeit herunterzählen
+  mirror(M, m) {
+    const g = M.game, S = m.sof, c = S && S.cache;
+    if (!S) return;
+    const st = mirrorState.get(m.id) || { t: performance.now() / 1000 };
+    mirrorState.set(m.id, st);
+    const now = performance.now() / 1000, dt = Math.min(0.5, now - st.t);
+    st.t = now;
+    // Zündzeit zwischen zwei Abgleichen des Hosts lokal herunterzählen
+    if (S.charge) S.charge.t = Math.max(0, S.charge.t - dt);
+    if (!c) return;
+    if (!c.boom && !st.built && M.phase === 'active') {
+      st.built = true;
+      const mesh = cacheMesh();
+      mesh.position.set(c.x, g.world.height(c.x, c.z), c.z);
+      mesh.rotation.y = c.rot || 0;
+      g.scene.add(mesh);
+      props.set(m.id, mesh);
+    }
+    if (c.boom && !st.blasted) { st.blasted = true; if (props.has(m.id)) this.blast(g, m); }
   },
 
   objectiveDone(M, m, txt) {
@@ -484,6 +518,7 @@ export const sof = {
   },
 
   cleanup(M, m) {
+    mirrorState.delete(m.id);
     const mesh = props.get(m.id);
     if (mesh) { M.game.scene.remove(mesh); props.delete(m.id); }
   },

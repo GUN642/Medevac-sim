@@ -1480,10 +1480,11 @@ class Game {
         }
         // Briefing mit mehreren Einsätzen zur Auswahl: ◀ ▶ bzw. 1–3
         const M = this.missions;
-        if (this.hud.briefOpen && M.offers && M.offers.length > 1 && this.topOverlay() === $('briefing')) {
+        const off = this.hud.briefOpen && M.offerInfo();
+        if (off && off.t.length > 1 && this.topOverlay() === $('briefing')) {
           const pick = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2 }[a];
           if (pick !== undefined) { M.choose(pick); continue; }
-          if (a === 'nav-left' || a === 'nav-right' || a === 'dpad-left' || a === 'dpad-right') { M.choose(M.offers.indexOf(M.current) + (a.endsWith('right') ? 1 : -1)); continue; }
+          if (a === 'nav-left' || a === 'nav-right' || a === 'dpad-left' || a === 'dpad-right') { M.choose(off.sel + (a.endsWith('right') ? 1 : -1)); continue; }
         }
         if (a === 'nav-down' || a === 'nav-up') { this.moveFocus(a === 'nav-down' ? 1 : -1); continue; }
         if (a === 'nav-left' || a === 'nav-right') { this.adjustFocused(a === 'nav-right' ? 1 : -1); continue; }

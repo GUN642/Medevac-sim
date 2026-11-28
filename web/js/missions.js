@@ -360,13 +360,22 @@ export class Missions {
 
   // Einsatz aus dem Angebot wählen (Briefing)
   choose(i) {
-    if (!this.offers || this.phase !== 'briefing' || this.game.role === 'client') return;
+    if (this.phase !== 'briefing') return;
+    if (this.game.role === 'client') { if (this.netOffers) this.game.net.send({ t: 'choose', i }); return; }
+    if (!this.offers) return;
     const n = this.offers.length;
     i = ((i % n) + n) % n;
     if (this.current === this.offers[i]) return;
     this.current = this.offers[i];
     this.game.hud.showBriefing(this.current, this.describe(this.current));
     this.changed();
+  }
+
+  // Angebot (Titel + gewählter Index) – beim Host aus den Angeboten, bei Mitspielern vom Host übertragen
+  offerInfo() {
+    if (this.phase !== 'briefing') return null;
+    if (this.offers) return this.offers.includes(this.current) ? { t: this.offers.map((o) => o.title), sel: this.offers.indexOf(this.current) } : null;
+    return this.game.role === 'client' ? this.netOffers || null : null;
   }
 
   // Abholpunkt für den Spieler (Exfil eines Spezialkräfte-Einsatzes)
@@ -532,7 +541,8 @@ export class Missions {
     if (extra) radio = radio.replace(/“$/, extra + '“');
     const need = this.fuelNeeded(m);
     if (g.heli.fuel < need) rows.push(['Hinweis', `Treibstoff knapp (${Math.round(g.heli.fuel)} %, benötigt ca. ${Math.round(need)} %) – vorher am Tankwagen (POL) tanken!`, 'hot']);
-    const choices = this.offers && this.offers.includes(m) && this.phase === 'briefing' ? this.offers.map((o, i) => ({ label: `${i + 1} · ${o.title}`, on: o === m })) : null;
+    const off = m === this.current ? this.offerInfo() : null;
+    const choices = off && off.t.length > 1 ? off.t.map((t, i) => ({ label: `${i + 1} · ${t}`, on: i === off.sel })) : null;
     return { title: `AUFTRAG #${m.num} – ${m.title}`, rows, radio, hot: m.hot, choices };
   }
 
@@ -1395,13 +1405,14 @@ export class Missions {
     const skip = new Set(['wreck', 'emitters', 'boat', 'fireEm']);
     return {
       m: m ? JSON.parse(JSON.stringify(m, (k, v) => (skip.has(k) ? undefined : v))) : null,
-      phase: this.phase, nextTimer: this.nextTimer,
+      phase: this.phase, nextTimer: this.nextTimer, offers: this.offerInfo(),
     };
   }
 
   applyNet(d) {
     const g = this.game;
     const old = this.current;
+    this.netOffers = d.offers || null;
     this.phase = d.phase;
     this.nextTimer = d.nextTimer;
     if (!d.m) {
@@ -1428,6 +1439,7 @@ export class Missions {
     const m = this.current;
     if (!m) return;
     if (m.fire) EXTRA.fire.sync(this, m);
+    if (m.type === 'sof') sof.mirror(this, m);
     for (const end of ['from', 'to']) {
       if (m.smokePopped[end] && !m.mirrorSmoke[end]) {
         m.mirrorSmoke[end] = true;

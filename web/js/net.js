@@ -475,6 +475,7 @@ export class Net {
       case 'downed': if (g.owner(m.i) === p) g.recovery.start(m.i); break;
       case 'cas': g.air.request(m.k, { x: m.x, z: m.z }, p); break;
       case 'accept': if (g.missions.current && g.missions.current.id === m.id) g.missions.accept(); break;
+      case 'choose': g.missions.choose(m.i | 0); break;
       case 'respawn': g.respawnHeli(m.i); break;
     }
   }
