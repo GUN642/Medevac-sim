@@ -763,7 +763,21 @@ function buildHuey({ static: isStatic = false, number = '66-16024', gunship = fa
       parts.push(P(cyl(0.21, 0.21, 1.5, 12), 0x4a5033, [sx * 2.15, -0.5, -0.4], [HALFPI, 0, 0]));
       for (let k = 0; k < 7; k++) { const a = (k / 6) * PI * 2; parts.push(P(cyl(0.045, 0.045, 0.02, 8), 0x0d0d0d, [sx * 2.15 + (k ? Math.cos(a) * 0.12 : 0), -0.5 + (k ? Math.sin(a) * 0.12 : 0), -1.16], [HALFPI, 0, 0])); }
       parts.push(P(box(0.18, 0.2, 0.7), 0x23241f, [sx * 1.75, -0.12, -0.35]));
-      for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2; parts.push(P(cyl(0.015, 0.015, 0.9, 5), 0x1a1a1a, [sx * 1.75 + Math.cos(a) * 0.04, -0.12 + Math.sin(a) * 0.04, -1.1], [HALFPI, 0, 0])); }
+      parts.push(P(box(0.14, 0.24, 0.3), 0x4a5030, [sx * 1.75, 0.08, -0.15]));   // Munitionszuführung
+    }
+  }
+  // XM21: Laufbündel der beiden starren Miniguns (drehen beim Feuern)
+  const pilotGunSpin = [];
+  if (gunship) {
+    const bg = [];
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2; bg.push(P(cyl(0.015, 0.015, 0.9, 5), 0x1a1a1a, [Math.cos(a) * 0.04, Math.sin(a) * 0.04, -0.45], [HALFPI, 0, 0])); }
+    bg.push(P(cyl(0.06, 0.06, 0.04, 10), 0x2a2c28, [0, 0, -0.8], [HALFPI, 0, 0]));
+    const geo = merge(bg);
+    for (const sx of [-1, 1]) {
+      const m = new THREE.Mesh(geo, detailMat);
+      m.position.set(sx * 1.75, -0.12, -0.65);
+      group.add(m);
+      pilotGunSpin.push(m);
     }
   }
   const mainRotor = new THREE.Group();
@@ -794,6 +808,8 @@ function buildHuey({ static: isStatic = false, number = '66-16024', gunship = fa
     spin: [[mainRotor, 'y', 22], [tailRotor, 'x', 70]],
     exhaust: new THREE.Vector3(0, 1.62, 3.5),
     rocketPods: gunship ? [new THREE.Vector3(-2.15, -0.5, -1.2), new THREE.Vector3(2.15, -0.5, -1.2)] : undefined,
+    pilotGuns: gunship ? [new THREE.Vector3(-1.75, -0.12, -1.6), new THREE.Vector3(1.75, -0.12, -1.6)] : undefined,
+    pilotGunSpin,
     gear: [[-1.25, -1.6, -1.9], [1.25, -1.6, -1.9], [-1.25, -1.6, 2.4], [1.25, -1.6, 2.4]],   // Aufsetzpunkte (Räder/Kufen) für den Bodenkontakt
   };
 }

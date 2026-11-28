@@ -158,6 +158,20 @@ kurz vor dem Aufsetzen.
 - **Waffen:** M16A1, M60, M79-Granatwerfer, Ithaca-37-Schrotflinte, M1911 (Tasten 1–5 / Mausrad, Controller L/R, Touch WAFFE).
   Rechte Maustaste (ZL, Touch ZOOM) zielt mit Zoom. In der FOB füllen sich Munition und Gesundheit wieder auf.
 
+### Spezialkräfte-Einsätze (Start als Infanterie)
+
+Wer mit **„Als Infanterie beginnen“** startet, führt ein kleines Spezialkräfte-Team (Sie + 4 Mann, KI) und bekommt nur
+Infanterie-Einsätze – jeweils **drei zur Auswahl** im Briefing (Tasten **1–3** bzw. **◀ ▶**, oder antippen):
+
+- **Aufträge:** Raid (Feindstellung ausheben), Zugriff auf eine Zielperson (festnehmen und mitnehmen), Waffenlager sprengen
+  (2–3 s am Lager stehen, dann 25 s Abstand gewinnen), Geiselbefreiung.
+- **Infiltration:** *To the X* – der Hubschrauber setzt das Team direkt am Objekt ab; *Walk-in* – Absetzen 0,5–0,9 km abseits,
+  dann Fußmarsch; *Kfz* – mit dem Fahrzeug der FOB bis zum Absitzpunkt, die letzten ~400 m zu Fuß.
+- **Team:** folgt Ihnen in Formation, sitzt mit Ihnen auf und ab und bekämpft Feinde in Sichtweite.
+- **Exfil:** Der Hubschrauber holt das Team an der LZ bzw. einem Exfil-Punkt ab (hinlaufen – das Team steigt automatisch ein),
+  beim Kfz-Einsatz geht es mit dem Fahrzeug zurück zur FOB. Oft rückt danach eine feindliche Eingreiftruppe an.
+- Fallen Sie, bricht das Team den Einsatz ab.
+
 | | Tastatur / Maus | Switch-Controller | Touch |
 | --- | --- | --- | --- |
 | Laufen / Sprinten | WASD / Shift | Linker Stick / L3 | Linker Daumen (ganz außen: sprinten) |

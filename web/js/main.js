@@ -336,6 +336,7 @@ class Game {
     h.reset(p.x, this.world.height(p.x, p.z) + 0.12, p.z, i === 0 ? Math.PI * 0.1 : 0.3);
     for (const s of GUN_SEATS) h.gunners[s].reset();
     h.rockets = h.spec.rockets || 0;
+    h.pgAmmo = h.spec.pilotGuns ? h.spec.pilotGuns.ammo : 0;
     h.apHoldY = h.pos.y;
     h.wasCrashed = false;
     h.aiPickup = null;
@@ -441,8 +442,9 @@ class Game {
   }
 
   // Host/Einzelspieler: Sitzwechsel prüfen und durchführen
-  requestSeat(pid, i, seat) {
-    const err = this.seatError(pid, i, seat);
+  // force: ohne Prüfung (Spezialkräfte-Einsatz: Team sitzt auf bzw. ab)
+  requestSeat(pid, i, seat, force = false) {
+    const err = force ? null : this.seatError(pid, i, seat);
     if (err) {
       if (pid === this.myId) this.radio(err, 'Crew', false, true);
       else this.net.sendTo(pid, { t: 'radio', x: err, f: 'Crew' });
@@ -598,6 +600,37 @@ class Game {
   }
   rocketDir(h) { return new THREE.Vector3(0, -0.06, -1).normalize().applyQuaternion(h.quat); }
 
+  // Starre Piloten-Miniguns (UH-1C XM21): feuern abwechselnd links/rechts in Flugrichtung
+  updatePilotGuns(dt, h, trigger) {
+    const pg = h.spec.pilotGuns, pods = h.model.pilotGuns;
+    if (!pg || !pods) return;
+    if (h.pgAmmo === undefined) h.pgAmmo = pg.ammo;
+    h.pgCool = Math.max(-0.05, (h.pgCool || 0) - dt);
+    let fired = false;
+    if (trigger && !h.crashed) {
+      if (h.pgAmmo <= 0) this.radioOnce('nopg', 4, 'Miniguns leer – auf Pad POL aufmunitionieren.', 'Crew', false, true);
+      for (let n = 0; h.pgAmmo > 0 && h.pgCool <= 0 && n < 12; n++) {
+        h.pgCool += 60 / pg.rpm;
+        h.pgAmmo--;
+        h.pgShots = (h.pgShots || 0) + 1;
+        const side = h.pgShots & 1;
+        const muzzle = pods[side].clone().applyQuaternion(h.quat).add(h.pos);
+        const dir = this.rocketDir(h);
+        dir.x += (rand() - 0.5) * 0.012; dir.y += (rand() - 0.5) * 0.012; dir.z += (rand() - 0.5) * 0.012;
+        dir.normalize();
+        const tracer = h.pgShots % (pg.tracerEvery || 5) === 0;
+        this.combat.fire(muzzle, dir, h.vel, tracer, false, pg.muzzleVel);
+        if (tracer && this.net) this.net.gunFire(h.index, 'pilot', muzzle, dir);
+        if (h.pgShots % 3 === 0) this.effects.muzzle(muzzle.x + dir.x * 0.3, muzzle.y + dir.y * 0.3, muzzle.z + dir.z * 0.3, true);
+        fired = true;
+      }
+      if (fired) this.audio.loopShot('pg' + h.index, this.camera.position.distanceTo(h.pos));
+    }
+    // Laufbündel drehen beim Feuern hoch und laufen nach
+    h.pgSpinV = Math.min(60, Math.max(0, (h.pgSpinV || 0) + (fired ? 80 : -25) * dt));
+    for (const m of h.model.pilotGunSpin || []) m.rotation.z += h.pgSpinV * dt;
+  }
+
   toggleNvg() {
     if (!this.nightSys.toggleNvg()) { this.radioOnce('nonvg', 2, 'Nachtsichtgerät gibt es nur bei Nacht.', 'Crew', false, true); return; }
     this.radioOnce('nvg', 0.3, this.nightSys.nvg ? 'Nachtsichtgerät an' : 'Nachtsichtgerät aus', 'Crew', false, true);
@@ -635,6 +668,9 @@ class Game {
     // Personnel Recovery: Landezone direkt an der Absturzstelle
     const prSpot = this.recovery.pickupSpot(pid);
     if (prSpot) { spot = prSpot; bd = dist2(p.x, p.z, spot.x, spot.z); }
+    // Spezialkräfte-Einsatz: Abholung am Exfil-Punkt
+    const sofSpot = pid === this.myId && this.missions.pickupSpot();
+    if (sofSpot) { spot = sofSpot; bd = dist2(p.x, p.z, spot.x, spot.z); }
     // Hubschrauber ohne menschlichen Piloten; Maschinen mit Kabine bevorzugt, dann die nächste
     const free = this.helis.filter((h) => this.crews[h.index].pilot == null);
     const score = (h) => dist2(h.pos.x, h.pos.z, p.x, p.z) + (h.spec.capacity === 0 ? 1e5 : 0) + (h.crashed ? 5e4 : 0);
@@ -686,7 +722,7 @@ class Game {
     } else if (h.aiPickup) goal = h.aiPickup;
     else if (humans > 0 || M.paxOf(h) > 0) {
       if (h.fuel < 22 || (h.refueling && h.fuel < 95)) goal = w.fob.pads.pol;
-      else goal = M.waypoint(h);
+      else goal = M.waypoint(h, true);
     }
     if (!goal) goal = this.padFor(h.index);
     return this.flyTo(h, goal, dt);
@@ -802,8 +838,8 @@ class Game {
       this.lastNativeClick = performance.now();
     }, true);
     const on = (id, fn) => { const e = $(id); if (e) e.addEventListener('click', (ev) => { ev.preventDefault(); this.audio.init(); fn(); }); };
-    on('btn-start', () => this.startGame());
-    on('btn-start-foot', () => { this.startGame(); if (this.seat !== 'foot') this.wantSeat(this.myHeli, 'foot'); });
+    on('btn-start', () => { this.infantry = false; this.startGame(); });
+    on('btn-start-foot', () => { this.infantry = true; this.startGame(); if (this.seat !== 'foot') this.wantSeat(this.myHeli, 'foot'); });
     on('btn-continue', () => this.startGame());
     on('btn-help', () => this.openPanel('help'));
     this.tutorial = new Tutorial(this);
@@ -1442,6 +1478,13 @@ class Game {
             continue;
           }
         }
+        // Briefing mit mehreren Einsätzen zur Auswahl: ◀ ▶ bzw. 1–3
+        const M = this.missions;
+        if (this.hud.briefOpen && M.offers && M.offers.length > 1 && this.topOverlay() === $('briefing')) {
+          const pick = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2 }[a];
+          if (pick !== undefined) { M.choose(pick); continue; }
+          if (a === 'nav-left' || a === 'nav-right' || a === 'dpad-left' || a === 'dpad-right') { M.choose(M.offers.indexOf(M.current) + (a.endsWith('right') ? 1 : -1)); continue; }
+        }
         if (a === 'nav-down' || a === 'nav-up') { this.moveFocus(a === 'nav-down' ? 1 : -1); continue; }
         if (a === 'nav-left' || a === 'nav-right') { this.adjustFocused(a === 'nav-right' ? 1 : -1); continue; }
         if (a.startsWith('dpad-')) continue;
@@ -1667,6 +1710,7 @@ class Game {
         }
         hh.gunners[side].update(dt, this, mine && !background ? aim : { dx: 0, dy: 0 }, mine && !background && this.input.fire, mode);
       }
+      if (hh.spec.pilotGuns) this.updatePilotGuns(dt, hh, i === this.myHeli && this.seat === 'pilot' && !background && this.input.pilotFire);
     });
 
     if (this.role === 'client') { this.units.updateMirror(dt); this.air.updateMirror(dt); }
@@ -1705,6 +1749,7 @@ class Game {
           if (gu.ammo > 0 && gu.reloadUntil) gu.reloadUntil = 0;
         }
         if (hh.spec.rockets && hh.rockets < hh.spec.rockets && rand() < dt * 4) hh.rockets++;
+        if (hh.spec.pilotGuns) hh.pgAmmo = Math.min(hh.spec.pilotGuns.ammo, (hh.pgAmmo || 0) + Math.ceil(600 * dt));
       }
       if (hh === h) {
         const full = h.fuel >= 99.9 && h.hp >= 99.9;
@@ -1766,7 +1811,7 @@ class Game {
       if (h.boundaryWarn) warnings.push({ text: 'EINSATZGEBIET VERLASSEN – UMKEHREN', level: 'warn' });
       if (!hint && h.fuel < 35 && dF < 600) hint = 'Zum Tanken auf Pad POL (gelber Rand, neben dem Tankwagen) landen';
       if (!hint && h.spec.capacity > 0 && this.missions.target(h) === 'from' && this.heliLoad(h) >= h.spec.capacity) hint = 'Kabine voll!';
-      if (!hint && this.seat === 'pilot' && h.spec.rockets && this.time < 90) hint = h.spec.gunship ? (this.input.device === 'gamepad' ? 'Raketen: R · MGs: KI-Bordschützen' : this.input.device === 'touch' ? 'Raketen: linken Stick kurz antippen (oder RAKETE)' : 'Raketen: G · MGs schießen die Bordschützen')
+      if (!hint && this.seat === 'pilot' && h.spec.rockets && this.time < 90) hint = h.spec.gunship ? (this.input.device === 'gamepad' ? 'Raketen: R · Miniguns: Ⓐ halten' : this.input.device === 'touch' ? 'Raketen: RAKETE · Miniguns: FEUER halten' : 'Raketen: G · Miniguns: V halten (bzw. Linksklick bei Maussteuerung)')
         : this.input.device === 'gamepad' ? 'Raketen: R · Kanone: KI-Waffensystemoffizier' : this.input.device === 'touch' ? 'Raketen: linken Stick kurz antippen (oder RAKETE)' : 'Raketen: G · Kanone schießt der Waffensystemoffizier';
       if (!hint && this.seat === 'pilot' && this.input.device === 'keyboard' && this.settings.mouseFly && !this.input.mouseFlying) hint = 'Linksklick ins Bild: Maussteuerung (Maus = Steuerknüppel: ←→ rollen, ↑↓ vor/zurück)';
     }
@@ -1970,6 +2015,8 @@ class Game {
     // Apache-Pilot: Zielmarke für die Raketen (Treffpunkt auf 400 m)
     const rk = this.seat === 'pilot' && h.spec.rockets && !h.crashed && this.state === 'playing';
     document.body.classList.toggle('rocket-mode', !!rk);
+    this.input.pilotGuns = !!h.spec.pilotGuns;
+    document.body.classList.toggle('pilotgun-mode', !!rk && !!h.spec.pilotGuns);
     const rel = $('rkt-reticle');
     if (rk) {
       const d = this.rocketDir(h);

@@ -305,7 +305,7 @@ export class Net {
   // ------------------------------------------------------------ Ereignisse
   gunFire(i, side, o, d) {
     const q = (v) => Math.round(v * 1e4) / 1e4;
-    this.send({ t: 'f', i, s: side === 'left' ? 0 : 1, o: [r2(o.x), r2(o.y), r2(o.z)], d: [q(d.x), q(d.y), q(d.z)] });
+    this.send({ t: 'f', i, s: side === 'left' ? 0 : side === 'pilot' ? 2 : 1, o: [r2(o.x), r2(o.y), r2(o.z)], d: [q(d.x), q(d.y), q(d.z)] });
   }
 
   // Rakete (Apache) – andere sehen sie fliegen und einschlagen
@@ -572,7 +572,7 @@ export class Net {
     if (!h) return;
     this._a.set(m.o[0], m.o[1], m.o[2]);
     this._b.set(m.d[0], m.d[1], m.d[2]);
-    const gun = h.spec.gun;
+    const gun = (m.s === 2 && h.spec.pilotGuns) || h.spec.gun;
     g.combat.fire(this._a, this._b, h.vel, true, true, gun.muzzleVel, false, !!gun.he);
     g.effects.muzzle(this._a.x + this._b.x * 0.3, this._a.y + this._b.y * 0.3, this._a.z + this._b.z * 0.3, true);
     const d = g.camera.position.distanceTo(this._a);

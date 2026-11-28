@@ -310,6 +310,7 @@ body.fp-view #crosshair::before, body.fp-view #crosshair::after { display: none;
 #rkt-reticle { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid rgba(120, 255, 140, 0.9); display: none; }
 #rkt-reticle div { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #8cff96; }
 body:not(.rocket-mode) .rocket-only { display: none !important; }
+body.pilotgun-mode.touch #btn-fire { display: flex !important; right: 4%; bottom: 50%; width: 76px; height: 76px; }
 
 /* EOTech mit 3x-Vergrößerer: Tubus-Rand beim Zielen */
 #magvignette { position: fixed; inset: 0; pointer-events: none; display: none; background: radial-gradient(circle at 50% 50%, transparent 0, transparent 30vmin, rgba(0, 0, 0, 0.85) 34vmin, #000 42vmin); }
@@ -409,3 +410,9 @@ body.music-on .music-btn { background: rgba(200, 150, 30, 0.75); border-color: #
 
 /* Zeitraffer (Karriere) */
 body:not(.cycle) .cycle-only { display: none !important; }
+
+/* Spezialkräfte-Einsätze: Auswahl im Briefing */
+#brief-choices { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+#brief-choices.hidden { display: none; }
+#brief-choices .brief-choice { flex: 1 1 0; min-width: 120px; font-size: 13px; padding: 6px 8px; opacity: 0.7; }
+#brief-choices .brief-choice.on { opacity: 1; border-color: #ffd257; box-shadow: 0 0 0 1px #ffd257 inset; }

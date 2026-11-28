@@ -481,7 +481,7 @@ export class Units {
     // Verteidiger schießen auf Feinde
     for (const u of this.friendlies) {
       const near = g.isNearView(u.x, u.z);
-      u.obj.visible = near;
+      u.obj.visible = near && !u.hidden;
       if (!u.engage) continue;
       u.fireT -= dt;
       if (u.fireT <= 0 && u.burst <= 0) {
@@ -564,6 +564,7 @@ export class Units {
         if (!e.tgt && (m || e.missionId === 'fob')) {
           let best = 350;
           for (const f of this.friendlies) {
+            if (f.hidden || f.noTarget) continue;
             const d = dist2(f.x, f.z, e.x, e.z);
             if (d < best) { best = d; e.tgt = f; }
           }
@@ -678,7 +679,7 @@ export class Units {
     const add = (u, flags) => out.push(u.id, u.vis, r(u.x), r(u.z), Math.round(u.obj.rotation.y * 100) / 100, flags);
     for (const u of this.pax) add(u, (u.pose & (P_KNEEL | P_DOWN)) | (u.moving ? P_MOVE : 0));
     for (const u of this.walkers) add(u, u.moving ? P_MOVE : 0);
-    for (const u of this.friendlies) add(u, u.pose & P_KNEEL);
+    for (const u of this.friendlies) if (!u.hidden) add(u, (u.pose & P_KNEEL) | (u.moving ? P_MOVE : 0));
     for (const e of this.enemies) add(e, (e.pose & P_KNEEL) | (e.alive ? 0 : P_DEAD) | (e.reveal > 0 ? P_REVEAL : 0) | (e.moving ? P_MOVE : 0));
     return out;
   }

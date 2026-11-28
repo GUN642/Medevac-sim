@@ -75,6 +75,8 @@ export const HELI_TYPES = {
     skidH: 1.6, rotorRadius: 7.3, rotorTop: 2.6, maxPitch: 0.5, maxRoll: 0.62, climbRate: 8.5, sinkRate: 12, yawRate: 1.15,
     vmax: 110, agility: 1.0, burn: 1.05, drag: 1.1, armor: 1, gun: { name: 'M60', rpm: 550, ammo: 800, muzzleVel: 853, range: 800 },
     rockets: 14, rotorAudio: 1, rotorCut: 1, camDist: 24, shadow: 9, door: 'side', numbers: ['66-15012', '66-15134'],
+    // XM21: zwei starr nach vorn gerichtete M134 an den Waffenauslegern, vom Piloten ausgelöst
+    pilotGuns: { name: '2× M134 (XM21)', rpm: 4000, ammo: 6000, muzzleVel: 850, range: 1000, minigun: true, tracerEvery: 5 },
   },
   ah1: {
     id: 'ah1', model: 'ah1', name: 'Bell AH-1G „Cobra“', short: 'AH-1G', callsign: 'Panther 3-6',

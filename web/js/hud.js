@@ -63,6 +63,18 @@ export class HUD {
       tb.appendChild(tr);
     }
     this.el['brief-radio'].textContent = d.radio;
+    // Spezialkräfte: drei Einsätze zur Auswahl
+    const ch = document.getElementById('brief-choices');
+    ch.classList.toggle('hidden', !d.choices);
+    ch.innerHTML = '';
+    if (d.choices) d.choices.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.textContent = c.label;
+      b.tabIndex = -1;
+      b.className = 'brief-choice' + (c.on ? ' on' : '');
+      b.addEventListener('click', (e) => { e.preventDefault(); b.blur(); this.game.missions.choose(i); });
+      ch.appendChild(b);
+    });
     this.el.briefing.classList.toggle('hot', !!d.hot);
     this.el.briefing.classList.remove('hidden');
     this.briefOpen = true;
@@ -158,7 +170,7 @@ export class HUD {
     this.el['vs-bar'].className = vsn < -0.45 && h.agl < 30 ? 'danger' : '';
     // Passagiere
     const pc = h.passengers.length;
-    this.el.pax.innerHTML = h.spec.capacity ? `<span class="lbl">KABINE</span> ${pc}/${h.spec.capacity}` : `<span class="lbl">RAKETEN</span> ${h.rockets ?? 0}`;
+    this.el.pax.innerHTML = h.spec.capacity ? `<span class="lbl">KABINE</span> ${pc}/${h.spec.capacity}` : `<span class="lbl">RAKETEN</span> ${h.rockets ?? 0}` + (h.spec.pilotGuns ? ` <span class="lbl">MINIGUN</span> ${h.pgAmmo ?? 0}` : '');
     const L = h.gunners.left, R = h.gunners.right;
     const Rp = h.gunners.ramp;
     this.el.ammo.style.display = h.spec.noGuns ? 'none' : '';

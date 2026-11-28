@@ -180,7 +180,9 @@ export class Helicopter {
     this.hp -= n;
     this.damageTaken += n;
     this.lastHit = performance.now() / 1000;
-    if (kind === 'bullet' && !this.leak && this.hp < 80 && rand() < 0.08) { this.leak = true; this.events.push('leak'); }
+    if (kind === 'bullet' && !this.leak && this.hp < 80 && rand() < 0.08) { this.leak = true; this.leakRate = 0.45 + rand() * 0.3; this.events.push('leak'); }
+    // weitere Treffer reißen das Leck weiter auf
+    else if (kind === 'bullet' && this.leak && rand() < 0.15) this.leakRate = Math.min(1.6, (this.leakRate || 0.5) + 0.15);
     // Triebwerkstreffer (realistisch): bei schwerem Beschuss kann das Triebwerk ausfallen – Autorotation
     if (kind === 'bullet' && this.realism && this.engineOn && this.hp < 70 && rand() < 0.012 * n) this.failEngine('hit');
     if (this.hp <= 0) {
@@ -248,11 +250,20 @@ export class Helicopter {
     if (this.engineOn) this.rpm = Math.min(1, this.rpm + dt * 0.3);
 
     if (this.engineOn) {
-      const burn = (FUEL.idleBurn + FUEL.thrustBurn * this.thrustFrac) * (this.leak ? 2.5 : 1) * this.spec.burn;
+      const burn = (FUEL.idleBurn + FUEL.thrustBurn * this.thrustFrac) * this.spec.burn + (this.leak ? this.leakRate || 0.5 : 0);
       this.fuel -= burn * dt;
       this.burnRate = burn;
       if (this.fuel <= 0) { this.fuel = 0; this.engineOn = false; this.failType = 'fuel'; this.events.push('flameout'); }
-    } else this.burnRate = 0;
+    } else {
+      this.burnRate = 0;
+      // Tankleck: Sprit läuft auch bei stehendem Triebwerk aus
+      if (this.leak && this.fuel > 0) { this.fuel = Math.max(0, this.fuel - (this.leakRate || 0.5) * dt); this.burnRate = this.leakRate || 0.5; }
+    }
+    // Tankleck: sichtbare Spritfahne unter dem Rumpf
+    if (this.leak && this.fuel > 0 && rand() < dt * 25 * this.effects.mul) {
+      const lp = (this._leakP || (this._leakP = new THREE.Vector3())).set(0, -this.spec.skidH * 0.55, 1.2).applyQuaternion(this.quat).add(this.pos);
+      this.effects.smoke.spawn(lp.x, lp.y, lp.z, this.vel.x * 0.3 + (rand() - 0.5) * 0.4, -1.5, this.vel.z * 0.3 + (rand() - 0.5) * 0.4, 1.2, 0.2, 1.6, 0.85, 0.83, 0.78, 0.35, 0.6, 0.1);
+    }
     // Nach einer Notlandung (Triebwerksausfall, nicht leerer Tank) startet die Crew das Triebwerk neu
     if (!this.engineOn && this.failType && this.failType !== 'fuel' && !this.downed && this.onGround && this.groundTime > 8 && this.fuel > 5) {
       this.engineOn = true; this.failType = null; this.events.push('restart');

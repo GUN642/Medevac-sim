@@ -130,7 +130,7 @@ export class Input {
 
   lockPointer() {
     // der Klick, der den Zeiger einfängt, löst keinen Schuss aus
-    if (this.mode === 'foot') this.lockClick = true;
+    if (this.mode === 'foot' || this.mode === 'pilot') this.lockClick = true;
     if (this.native) {
       try { if (window.AndroidApp.capturePointer(true)) return; } catch (_) { /* weiter mit Pointer Lock */ }
     }
@@ -321,6 +321,7 @@ export class Input {
   update(dt) {
     const f = { pitch: 0, roll: 0, yaw: 0, collective: 0 };
     let fire = false;
+    let pilotFire = false;
     this.zoomHeld = false;
 
     // Tastatur (geglättet)
@@ -417,6 +418,7 @@ export class Input {
       const any = Math.abs(lx) + Math.abs(ly) + Math.abs(rx) + Math.abs(ry) + b(6) + b(7) > 0.2 || gp.buttons.some((x) => x.pressed);
       if (any && this.device !== 'gamepad') { this.device = 'gamepad'; this.onDevice && this.onDevice(); }
       if (this.mode === 'pilot') {
+        if (this.pilotGuns && b(1) > 0.4) pilotFire = true;   // Gunship: Ⓐ gedrückt halten = starre Miniguns
         if (pressed(10)) this.actions.push('nvg');
         if (pressed(11)) this.actions.push('cam-dist');   // rechten Stick drücken: Kameraabstand
         f.roll += lx; f.pitch += -ly; f.yaw += rx;
@@ -445,7 +447,7 @@ export class Input {
         this.zoomHeld = this.zoomHeld || b(6) > 0.4;
       }
       // Tasten: 0=B(unten) 1=A(rechts) 2=Y(links) 3=X(oben) 4=L 5=R 8=− 9=+ 12-15=Steuerkreuz
-      if (pressed(0) || pressed(1)) this.actions.push('confirm');
+      if (pressed(0) || (pressed(1) && !(this.mode === 'pilot' && this.pilotGuns))) this.actions.push('confirm');
       if (pressed(3)) this.actions.push(this.mode === 'foot' ? 'pickup' : 'map');
       if (pressed(2)) this.actions.push(this.mode === 'foot' ? 'reload' : 'camera');
       if (pressed(4)) this.actions.push('seat-prev');
@@ -483,11 +485,13 @@ export class Input {
     else if (this.touch.left) { f.yaw += this.touch.left.x; f.collective += -this.touch.left.y; }
     if (this.touch.right && this.mode === 'pilot') { f.roll += this.touch.right.x; f.pitch += -this.touch.right.y; }
     fire = fire || this.touch.fire;
+    if (this.mode === 'pilot') pilotFire = pilotFire || this.touch.fire || (!!this.held('pilot-gun') && !this.lockClick && (this.locked || !this.keys.has('Mouse0')));
 
     f.pitch = clamp(f.pitch, -1, 1); f.roll = clamp(f.roll, -1, 1); f.yaw = clamp(f.yaw, -1, 1); f.collective = clamp(f.collective, -1, 1);
     this.flight = f;
     this.move = mv;
     this.fire = fire;
+    this.pilotFire = pilotFire;
   }
 
   // Stick-Bewegung als Menütaste mit Wiederholung

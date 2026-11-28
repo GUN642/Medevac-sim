@@ -6,10 +6,13 @@ import { rand, clamp, bearing, dirName, fmtDist, fmtBearing, dist2 } from './uti
 import { wreckParts, merge, vcMat, P, Figure } from './models.js';
 import { SlingLoad, ROPE } from './sling.js';
 import { EXTRA, genMods, describeMods, acceptMods, updateMods, scoreMods, hudMods } from './missionExtras.js';
+import { sof } from './sofOps.js';
+
+EXTRA.sof = sof;   // Spezialkräfte-Einsätze (Start als Infanterie)
 
 const NATO = ['Kilo', 'Lima', 'Oscar', 'Papa', 'Quebec', 'Romeo', 'Tango', 'Victor', 'Whiskey', 'Yankee', 'Zulu', 'Hotel'];
 // Aufträge, bei denen Soldaten/Personen/Ladung transportiert werden (nicht Verwundete)
-const LIFT = ['transport', 'insert', 'exfil', 'resupply', 'vip', 'boat', 'convoy', 'sling', 'auto', 'fastrope', 'fire'];
+const LIFT = ['transport', 'insert', 'exfil', 'resupply', 'vip', 'boat', 'convoy', 'sling', 'auto', 'fastrope', 'fire', 'sof'];
 const TYPE_WEIGHTS = [['medevac', 24], ['transport', 10], ['csar', 9], ['insert', 8], ['exfil', 8], ['resupply', 7], ['recon', 6], ['vip', 5], ['boat', 7], ['sling', 12], ['auto', 4], ['fastrope', 9], ['search', 8]];
 const SMOKES = ['gelb', 'rot', 'grün', 'violett'];
 const SLING_WHAT = { net: 'Netz mit Nachschubkisten', bags: 'Big Bags mit Sandsäcken für den Deich', jeep: 'liegengebliebenes Fahrzeug bergen', howitzer: 'leichte Feldhaubitze (105 mm)', bladder: 'Treibstoffblase (1900 l)', water: 'Trinkwassertanks', container: 'Container mit Notstromaggregat', boat: 'Rettungsboot mit Außenborder' };
@@ -78,6 +81,9 @@ export class Missions {
   // ------------------------------------------------------------ Erzeugen
   generate() {
     const g = this.game, w = g.world;
+    // Start als Infanterie: nur Spezialkräfte-Einsätze, drei zur Auswahl
+    if (g.infantry && !T.peaceful && (g.seat === 'foot' || g.seat === 'pax') && this.generateSof()) return;
+    this.offers = null;
     this.count++;
     const r = rand();
     // Nur Kampfhubschrauber (keine Kabine): Luftnahunterstützung; mit Apache im Verband gelegentlich
@@ -328,12 +334,54 @@ export class Missions {
     this.changed();
   }
 
+  // Drei Spezialkräfte-Einsätze mit verschiedenen Infiltrationsarten anbieten
+  generateSof() {
+    const g = this.game;
+    const plans = sof.offers(this);
+    if (!plans.length) return false;
+    this.count++;
+    this.offers = plans.map((p, i) => {
+      const m = {
+        id: 'M' + this.count + '_' + i + '_' + Math.floor(rand() * 1e6), num: this.count, type: 'sof',
+        smoke: rand.pick(SMOKES), unit: '', boarded: 0, delivered: 0, smokePopped: {}, hotWarned: false, revealed: true, emitters: [],
+      };
+      sof.gen(this, m, p);
+      return m;
+    });
+    this.recentTypes.push('sof');
+    if (this.recentTypes.length > 4) this.recentTypes.shift();
+    this.current = this.offers[0];
+    this.phase = 'briefing';
+    g.hud.showBriefing(this.current, this.describe(this.current));
+    g.audio.radio();
+    this.changed();
+    return true;
+  }
+
+  // Einsatz aus dem Angebot wählen (Briefing)
+  choose(i) {
+    if (!this.offers || this.phase !== 'briefing' || this.game.role === 'client') return;
+    const n = this.offers.length;
+    i = ((i % n) + n) % n;
+    if (this.current === this.offers[i]) return;
+    this.current = this.offers[i];
+    this.game.hud.showBriefing(this.current, this.describe(this.current));
+    this.changed();
+  }
+
+  // Abholpunkt für den Spieler (Exfil eines Spezialkräfte-Einsatzes)
+  pickupSpot() {
+    const m = this.current;
+    if (!m || m.type !== 'sof' || this.phase !== 'active' || m.sof.infil === 'veh' || m.sof.stage !== 'exfil') return null;
+    return { x: m.sof.exLz.x, z: m.sof.exLz.z, name: m.sof.exLz.name };
+  }
+
   // Host: geänderten Auftrag an die Mitspieler senden
   changed() { if (this.game.net && this.game.role === 'host') this.game.net.sendMission(); }
 
   describe(m) {
     const g = this.game, h = g.heli, w = g.world;
-    const tgt = (m.type === 'csar' || m.type === 'search') && !m.revealed ? m.approx : m.type === 'fastrope' ? m.to : m.from;
+    const tgt = (m.type === 'csar' || m.type === 'search') && !m.revealed ? m.approx : m.type === 'fastrope' || m.type === 'sof' ? m.to : m.from;
     const b = bearing(h.pos.x, h.pos.z, tgt.x, tgt.z);
     const d = dist2(h.pos.x, h.pos.z, tgt.x, tgt.z);
     const rows = [];
@@ -484,7 +532,8 @@ export class Missions {
     if (extra) radio = radio.replace(/“$/, extra + '“');
     const need = this.fuelNeeded(m);
     if (g.heli.fuel < need) rows.push(['Hinweis', `Treibstoff knapp (${Math.round(g.heli.fuel)} %, benötigt ca. ${Math.round(need)} %) – vorher am Tankwagen (POL) tanken!`, 'hot']);
-    return { title: `AUFTRAG #${m.num} – ${m.title}`, rows, radio, hot: m.hot };
+    const choices = this.offers && this.offers.includes(m) && this.phase === 'briefing' ? this.offers.map((o, i) => ({ label: `${i + 1} · ${o.title}`, on: o === m })) : null;
+    return { title: `AUFTRAG #${m.num} – ${m.title}`, rows, radio, hot: m.hot, choices };
   }
 
   // grobe Schätzung des Treibstoffbedarfs in %
@@ -501,6 +550,7 @@ export class Missions {
     const g = this.game, U = g.units, w = g.world;
     if (g.role === 'client') { g.net.send({ t: 'accept', id: m.id }); g.hud.hideBriefing(); return; }
     this.phase = 'active';
+    if (this.offers) { this.offers = null; this.remember(m.to); }
     m.acceptTime = g.time;
     m.damage0 = this.teamDamage();
     g.hud.hideBriefing();
@@ -512,7 +562,7 @@ export class Missions {
     else if (m.type === 'insert' || m.type === 'exfil' || m.type === 'boat' || m.type === 'fastrope') for (let i = 0; i < m.count; i++) kinds.push('sof');
     else if (m.type === 'resupply') for (let i = 0; i < m.count; i++) kinds.push('cargo');
     else if (m.type === 'vip') kinds.push('vip', 'troop', 'troop');
-    else if (!['cas', 'recon', 'winch', 'convoy', 'sling', 'auto', 'fire'].includes(m.type)) for (let i = 0; i < m.count; i++) kinds.push('troop');
+    else if (!['cas', 'recon', 'winch', 'convoy', 'sling', 'auto', 'fire', 'sof'].includes(m.type)) for (let i = 0; i < m.count; i++) kinds.push('troop');
     kinds.forEach((k, i) => {
       let x, z;
       if (m.from.kind === 'fob') { x = m.from.x + 17 + (i % 3) * 1.6; z = m.from.z - 4 + Math.floor(i / 3) * 1.8; }
@@ -574,7 +624,7 @@ export class Missions {
     }
     acceptMods(this, m);
     g.radio(this.describe(m).radio, m.unit);
-    if (m.from.kind === 'fob' && m.type !== 'sling' && m.type !== 'fire') g.radio(`TOC: Die Truppe wartet neben Pad ${m.from.pad.name}. Landen Sie dort zum Aufnehmen.`, 'TOC');
+    if (m.from.kind === 'fob' && m.type !== 'sling' && m.type !== 'fire' && m.type !== 'sof') g.radio(`TOC: Die Truppe wartet neben Pad ${m.from.pad.name}. Landen Sie dort zum Aufnehmen.`, 'TOC');
     this.changed();
   }
 
@@ -634,8 +684,9 @@ export class Missions {
     return 'from';
   }
 
-  waypoint(h = this.game.heli) {
+  waypoint(h = this.game.heli, ai = false) {
     const m = this.current;
+    if (m && m.type === 'sof') return sof.waypoint(this, h, m, ai);
     if (m && m.type === 'convoy' && this.phase === 'active') {
       const C = this.convoys.get(m.id), L = C && this.convoyLead(C);
       if (L) return { x: L.obj.position.x, z: L.obj.position.z, y: L.obj.position.y, label: 'Konvoi', radius: 200, convoy: true };
@@ -1316,6 +1367,7 @@ export class Missions {
     if (m.wreck) { g.scene.remove(m.wreck); m.wreck.geometry.dispose(); }
     this.clearRoof(m.id);
     this.clearConvoy(m.id);
+    if (EXTRA[m.type] && EXTRA[m.type].cleanup) EXTRA[m.type].cleanup(this, m);
     const L = this.slings && this.slings.get(m.id);
     if (L) { L.dispose(g.scene); this.slings.delete(m.id); }
   }

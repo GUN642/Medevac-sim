@@ -6,6 +6,21 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-11-28', date: '28.11.2026',
+    de: [
+      'Start als Infanterie: Sie führen jetzt ein kleines Spezialkräfte-Team (Sie + 4 Mann) und bekommen nur Infanterie-Einsätze – jeweils drei zur Auswahl (Tasten 1–3 bzw. ◀ ▶): Raid, Zugriff auf eine Zielperson, Waffenlager sprengen, Geiselbefreiung.',
+      'Infiltration je nach Einsatz: „To the X“ (der Hubschrauber setzt das Team direkt am Objekt ab), „Walk-in“ (Absetzen abseits, Fußmarsch zum Objekt) oder per Fahrzeug bis zum Absitzpunkt. Danach Exfil mit dem Hubschrauber bzw. Rückfahrt zur FOB – oft rückt eine feindliche Eingreiftruppe nach.',
+      'UH-1C Gunship: zwei starr nach vorn gerichtete Miniguns (XM21), vom Piloten ausgelöst – Taste V (bei Maussteuerung auch Linksklick), Controller Ⓐ halten, Touch FEUER. Zielmarke wie bei den Raketen.',
+      'Tanklecks: Der Sprit läuft jetzt deutlich schneller aus – unabhängig vom Verbrauch, auch bei stehendem Triebwerk, und weitere Treffer reißen das Leck weiter auf. Unter dem Rumpf ist eine Spritfahne zu sehen.',
+    ],
+    en: [
+      'Start as infantry: you now lead a small special forces team (you + 4 men) and only get infantry missions – three to choose from each time (keys 1–3 or ◀ ▶): raid, capture a high-value target, destroy a weapons cache, hostage rescue.',
+      'Infiltration depends on the mission: “to the X” (the helicopter drops the team right on the objective), “walk-in” (offset insertion, then on foot) or by vehicle to a dismount point. Afterwards exfil by helicopter or drive back to the FOB – often with an enemy quick reaction force on your heels.',
+      'UH-1C gunship: two fixed forward-firing miniguns (XM21), fired by the pilot – key V (also left click with mouse flying), hold Ⓐ on a controller, FIRE on touch. Same aiming mark as the rockets.',
+      'Fuel leaks: fuel now drains much faster – independent of consumption, even with the engine off, and further hits widen the leak. A fuel trail is visible under the fuselage.',
+    ],
+  },
+  {
     id: '2026-11-27', date: '27.11.2026',
     de: [
       'Bäume sind jetzt tödlich: Berührt der Rotor eine Baumkrone, stürzt die Maschine sofort ab. Kurz vorher warnt die Crew „BÄUME – ABSTAND HALTEN“.',
