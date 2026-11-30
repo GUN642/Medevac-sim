@@ -206,7 +206,7 @@ export const THEMES = {
   flood: {
     id: 'flood', name: 'Hochwasser 2021', country: 'Lindental', sub: 'HOCHWASSER · KATASTROPHENHILFE',
     fobName: 'Einsatzbasis Hohenfeld', helis: ['ch53f', 'h145'], peaceful: true,
-    missionWeights: [['winch', 34], ['medevac', 12], ['resupply', 10], ['boat', 10], ['transport', 7], ['recon', 6], ['vip', 4], ['sling', 14], ['auto', 3], ['fastrope', 6], ['search', 9]],
+    missionWeights: [['winch', 34], ['medevac', 12], ['resupply', 10], ['boat', 10], ['transport', 7], ['recon', 6], ['vip', 4], ['sling', 14], ['fastrope', 6], ['search', 9]],
     enemyName: 'Unbekannte', enemyFrom: 'Norden', enemyCover: 'Ortschaft', trees: 'Bäume', crashTrees: 'In die Bäume gestürzt!',
     friend: () => (rand() < 0.5 ? 'thw' : 'fw'), enemy: () => 'civ',
     wounded: 'woundedF', crew: 'crewF', player: 'crewF', pilot: 'crewF', sof: 'dlrg', vip: 'vipF',

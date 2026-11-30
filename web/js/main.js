@@ -847,7 +847,7 @@ class Game {
     on('btn-tutorial', () => this.tutorial.open(0));
     on('btn-changelog', () => this.showChangelog(false));
     on('btn-changelog-all', () => this.showChangelog(false));
-    on('btn-map', () => this.cycleMap());
+    on('btn-map', () => this.openMapList());
     on('btn-time', () => {
       if (this.started) return;
       // Karriere: Startzeit des Zeitraffers wählen (Morgengrauen, Mittag, Abend, Nacht)
@@ -1070,6 +1070,24 @@ class Game {
     const items = [...root.querySelectorAll('button:not(.hidden), select, input')].filter((e) => e.offsetParent !== null);
     const b = items.find((e) => e.classList.contains('primary')) || items[0];
     if (b) b.focus({ preventScroll: false });
+  }
+
+  // Kartenwahl als Liste: Einsatzgebiet antippen (Welt wird neu erzeugt)
+  openMapList() {
+    const box = $('map-list');
+    box.innerHTML = '';
+    for (const id of Object.keys(THEMES)) {
+      const th = THEMES[id];
+      const b = document.createElement('button');
+      b.className = 'map-item' + (id === T.id ? ' primary on' : '');
+      const helis = (th.helis || []).map((t) => (HELI_TYPES[t] ? HELI_TYPES[t].short : t)).join(' · ');
+      b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? '<span>Katastropheneinsatz</span> · ' : ''}<span></span></span>`;
+      b.querySelector('.map-name span').textContent = th.name;
+      b.querySelector('.map-info span:last-child').textContent = helis;
+      b.addEventListener('click', (e) => { e.preventDefault(); if (id === T.id) this.closePanel('maps'); else this.switchMap(id); });
+      box.appendChild(b);
+    }
+    this.openPanel('maps');
   }
 
   // Kartenwahl: Welt wird neu erzeugt (Neuladen der Seite)
@@ -1505,6 +1523,7 @@ class Game {
         if (a === 'nav-left' || a === 'nav-right') { this.adjustFocused(a === 'nav-right' ? 1 : -1); continue; }
         if (a.startsWith('dpad-')) continue;
         if (a === 'pause' && !$('changelog').classList.contains('hidden')) { this.closePanel('changelog'); continue; }
+        if (a === 'pause' && !$('maps').classList.contains('hidden')) { this.closePanel('maps'); continue; }
         if (a === 'pause' && this.state === 'paused') { this.pause(false); continue; }
         if (a === 'crew' && this.hud.crewOpen) { this.hud.toggleCrew(false); continue; }
         if (this.state !== 'playing') continue;
@@ -1589,7 +1608,7 @@ class Game {
   }
 
   topOverlay() {
-    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'changelog', 'help', 'lobby', 'pause', 'briefing', 'menu'];
+    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'maps', 'changelog', 'help', 'lobby', 'pause', 'briefing', 'menu'];
     for (const id of ids) { const e = $(id); if (e && !e.classList.contains('hidden')) return e; }
     return null;
   }

@@ -1130,8 +1130,9 @@ function buildCH53({ static: isStatic = false, number = '85+12' } = {}) {
     { z: 2.4, w: 0.85, top: 0.2, bot: -0.7, x: sx * 2.8, nt: 2, nb: 2 },
     { z: 3.1, w: 0.1, top: -0.2, bot: -0.3, x: sx * 2.8 },
   ];
-  // Heckpylon: breit am Fuß, nach hinten gepfeilt und – typisch CH-53 – um ca. 20° nach links geneigt
-  const CANT = 0.35, PIV = 1.9;
+  // Heckpylon: breit am Fuß, nach hinten gepfeilt; bei der deutschen CH-53G/GS senkrecht mit geradem Heckrotor
+  // (der um ca. 20° geneigte Pylon gehört zur CH-53E)
+  const CANT = 0, PIV = 1.9;
   const fin = plate([[10.3, 1.75], [12.55, 1.95], [13.2, 5.8], [12.45, 5.95], [11.55, 3.3]], 0.44, 'zy');
   fin.translate(0, -PIV, 0); fin.rotateZ(CANT); fin.translate(0, PIV, 0);
   const lean = (y) => -Math.sin(CANT) * (y - PIV);
@@ -1186,7 +1187,7 @@ function buildCH53({ static: isStatic = false, number = '85+12' } = {}) {
   parts.push(P(sph(0.26, 12, 8), 0x2a2d2c, [0, -1.05, -6.4]), P(cyl(0.16, 0.16, 0.2, 10), 0x2a2d2c, [0, -0.86, -6.4]));
   parts.push(P(box(0.03, 0.4, 0.16), 0x161616, [0, -1.3, -1.0], [0.3, 0, 0]), P(box(0.03, 0.35, 0.14), 0x161616, [0, 1.95, 7.6], [-0.4, 0, 0]));
   parts.push(P(cyl(0.12, 0.12, 0.3, 8), 0x1a1a1a, [0.7, 2.2, 3.2], [0, 0, HALFPI]));
-  // Heckrotornabe am geneigten Pylon
+  // Heckrotornabe links am Pylon
   parts.push(P(cyl(0.2, 0.2, 0.55, 10), COL.gun, [lean(4.9) - 0.3, 4.9, 12.55], [0, 0, HALFPI + CANT]));
   for (const s of [-1, 1]) {
     decal(group, 'LUFTWAFFE', 2.4, 0.48, [h.X(1.8), 0.95, 1.8], s);
@@ -1197,7 +1198,7 @@ function buildCH53({ static: isStatic = false, number = '85+12' } = {}) {
   mainRotor.position.set(0, 3.1, 0);
   mainRotor.add(new THREE.Mesh(rotorGeo(6, 11, 0.7, { hubR: 0.5 }), detailMat));
   group.add(mainRotor);
-  // Heckrotor links am geneigten Pylon: äußere Gruppe neigt, innere dreht
+  // Heckrotor links am Pylon: äußere Gruppe hält die Lage, innere dreht
   const trTilt = new THREE.Group();
   trTilt.position.set(lean(4.9) - 0.62, 4.9, 12.55);
   trTilt.rotation.z = CANT;

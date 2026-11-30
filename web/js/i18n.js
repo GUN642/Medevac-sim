@@ -26,7 +26,7 @@ const EN = {
   '(Handy, Tablet, Android TV). Alle Geräte müssen im selben WLAN sein.': '(phone, tablet, Android TV). All devices must be on the same Wi-Fi.',
   'Browser können aus Sicherheitsgründen keine direkten Netzwerkverbindungen öffnen. Zum Ausprobieren auf einem PC: Seite mit': 'For security reasons, browsers cannot open direct network connections. To try it on a PC: open the page with',
   'in zwei Tabs öffnen.': 'in two tabs.', 'Ihr Name': 'Your name', 'Zweiter Hubschrauber': 'Second helicopter', 'keiner': 'none',
-  'SPIEL ERÖFFNEN': 'HOST GAME', 'ALS INFANTERIE ERÖFFNEN': 'HOST AS INFANTRY', 'Gefundene Spiele': 'Games found', 'Oder IP-Adresse': 'Or IP address', 'VERBINDEN': 'CONNECT',
+  'SPIEL ERÖFFNEN': 'HOST GAME', 'EINSATZGEBIET WÄHLEN': 'CHOOSE THEATRE', 'Katastropheneinsatz': 'Disaster relief', 'ALS INFANTERIE ERÖFFNEN': 'HOST AS INFANTRY', 'Gefundene Spiele': 'Games found', 'Oder IP-Adresse': 'Or IP address', 'VERBINDEN': 'CONNECT',
   'Einer eröffnet das Spiel, die anderen treten bei. Neue Mitspieler können jederzeit dazukommen.': 'One player hosts, the others join. New players can join at any time.',
   'Zusammen fliegen: einer ist Pilot, die anderen sitzen an den Bord-MGs. Freie Plätze übernimmt die KI.': 'Fly together: one is the pilot, the others man the door guns. The AI takes any free seats.',
   'Mit dem zweiten Hubschrauber fliegen zwei Piloten gemeinsam. Über': 'With the second helicopter, two pilots fly together. Via',

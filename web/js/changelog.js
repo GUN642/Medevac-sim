@@ -6,6 +6,19 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-11-30', date: '30.11.2026',
+    de: [
+      'Kartenwahl als Liste: KARTE im Hauptmenü öffnet alle Einsatzgebiete auf einen Blick, jeweils mit den verfügbaren Hubschraubern – antippen zum Wechseln.',
+      'CH-53GS: Heckpylon und Heckrotor stehen jetzt senkrecht wie bei der deutschen CH-53 (der geneigte Pylon gehört zur amerikanischen CH-53E).',
+      'Hochwasser 2021: keine Autorotationsübungen mehr.',
+    ],
+    en: [
+      'Map selection as a list: MAP in the main menu shows all theatres at a glance, each with its available helicopters – tap to switch.',
+      'CH-53GS: tail pylon and tail rotor are now vertical like on the German CH-53 (the canted pylon belongs to the American CH-53E).',
+      'Flood 2021: no more autorotation drills.',
+    ],
+  },
+  {
     id: '2026-11-28b', date: '28.11.2026',
     de: [
       'Controller: Sprinten funktioniert wieder – Ducken blockierte den Sprint, und beim kurzen Durchgang durch die Stick-Mitte ging er verloren. Neu: Stick ganz nach vorn halten sprintet auch ohne L3 (hilft bei Switch-Controllern am Android, die L3 nicht melden).',
