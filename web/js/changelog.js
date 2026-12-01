@@ -8,11 +8,15 @@ export const CHANGELOG = [
   {
     id: '2026-11-30', date: '30.11.2026',
     de: [
+      'Ersatzmaschinen: Nach Absturz und Rettung steht die verlorene Maschine wieder auf ihrem Pad in der FOB (ohne Spieler an Bord nach 15–30 s automatisch).',
+      'Reserve-Hubschrauber: Die abgestellten Hubschrauber in der FOB lassen sich jetzt nehmen – zu Fuß hingehen, E / Ⓐ / EIN/AUS, und Sie sind Pilot. Ihr bisheriges Muster wird dafür auf dem Abstellplatz geparkt. Getauscht wird eine abgestürzte oder frei in der FOB stehende Maschine.',
       'Kartenwahl als Liste: KARTE im Hauptmenü öffnet alle Einsatzgebiete auf einen Blick, jeweils mit den verfügbaren Hubschraubern – antippen zum Wechseln.',
       'CH-53GS: Heckpylon und Heckrotor stehen jetzt senkrecht wie bei der deutschen CH-53 (der geneigte Pylon gehört zur amerikanischen CH-53E).',
       'Hochwasser 2021: keine Autorotationsübungen mehr.',
     ],
     en: [
+      'Replacement aircraft: after a crash and rescue the lost aircraft is back on its pad at the FOB (without players aboard automatically after 15–30 s).',
+      'Reserve helicopters: the helicopters parked at the FOB can now be taken – walk up, E / Ⓐ / BOARD, and you are the pilot. Your previous type is parked in its place. A crashed aircraft or one standing free at the FOB is swapped.',
       'Map selection as a list: MAP in the main menu shows all theatres at a glance, each with its available helicopters – tap to switch.',
       'CH-53GS: tail pylon and tail rotor are now vertical like on the German CH-53 (the canted pylon belongs to the American CH-53E).',
       'Flood 2021: no more autorotation drills.',

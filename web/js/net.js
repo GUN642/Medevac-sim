@@ -416,7 +416,7 @@ export class Net {
         const name = String(m.name || 'Spieler').slice(0, 16);
         this.players.set(p, { id: p, name });
         g.assignSeat(p);
-        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time, inf: g.infantry ? 1 : 0 });
+        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time, inf: g.infantry ? 1 : 0, pk: (g.world.parked || []).map((x) => x.userData.type) });
         this.sendCrews();
         g.radio(`${name} ist dem Einsatz beigetreten.`, 'TOC');
         break;
@@ -476,6 +476,7 @@ export class Net {
       case 'cas': g.air.request(m.k, { x: m.x, z: m.z }, p); break;
       case 'accept': if (g.missions.current && g.missions.current.id === m.id) g.missions.accept(); break;
       case 'choose': g.missions.choose(m.i | 0); break;
+      case 'reserve': g.takeReserve(p, m.k | 0); break;
       case 'respawn': g.respawnHeli(m.i); break;
     }
   }
@@ -513,6 +514,7 @@ export class Net {
       case 'reset': if (g.owns(m.i)) g.respawnHeli(m.i); break;
       case 'radio': g.hud.radio(m.x, m.f, m.u); g.audio.radio(); break;
       case 'para': if (g.seat === 'foot') g.soldier.startPara(m.x, m.y, m.z); break;
+      case 'reserve': g.applyReserve(m.k, m.i, m.ty, m.old); break;
       case 'chat': g.comms.onClientChat(m); break;
       case 'vids': g.comms.onVids(m.l); break;
       case 'ptt': g.comms.onPtt(m.p, !!m.on, String(m.n || '').slice(0, 16)); break;

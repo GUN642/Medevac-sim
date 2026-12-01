@@ -591,18 +591,33 @@ export class World {
     const f = this.fob;
     this.parked = [];
     const types = T.helis.length > 1 ? T.helis.slice(1).concat(T.helis.slice(0, 1)) : T.helis;
-    spots.forEach(([x, z, r], k) => {
-      const spec = HELI_TYPES[types[k % types.length]];
-      const h = buildHeliModel(spec, { static: true, number: spec.numbers[1] || spec.numbers[0] });
-      h.group.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
-      h.group.position.set(f.x + x, f.y + spec.skidH + 0.12, f.z + z);
-      h.group.rotation.y = r;
-      h.mainRotor.rotation.y = 0.6;
-      for (const g of Object.values(h.guns)) g.gunner.group.visible = false;
-      for (const p of h.pilots) p.group.visible = false;
-      this.scene.add(h.group);
-      this.parked.push(h.group);
-    });
+    spots.forEach(([x, z, r], k) => this.parked.push(this.makeParked(types[k % types.length], f.x + x, f.z + z, r)));
+  }
+
+  // Abgestellter Hubschrauber (Reserve in der FOB – zu Fuß übernehmbar)
+  makeParked(type, x, z, r) {
+    const f = this.fob, spec = HELI_TYPES[type];
+    const h = buildHeliModel(spec, { static: true, number: spec.numbers[1] || spec.numbers[0] });
+    h.group.traverse((o) => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
+    h.group.position.set(x, f.y + spec.skidH + 0.12, z);
+    h.group.rotation.y = r;
+    h.mainRotor.rotation.y = 0.6;
+    for (const g of Object.values(h.guns)) g.gunner.group.visible = false;
+    for (const p of h.pilots) p.group.visible = false;
+    if (spec.noGuns) for (const g of Object.values(h.guns)) g.mount.visible = false;
+    h.group.userData.type = type;
+    this.scene.add(h.group);
+    return h.group;
+  }
+
+  // Reserve-Platz k mit einem anderen Muster belegen (Tausch beim Übernehmen)
+  setParkedType(k, type) {
+    const old = this.parked[k];
+    if (!old || !HELI_TYPES[type] || old.userData.type === type) return;
+    const g = this.makeParked(type, old.position.x, old.position.z, old.rotation.y);
+    g.visible = old.visible;
+    this.scene.remove(old);
+    this.parked[k] = g;
   }
 
   buildVillages() {

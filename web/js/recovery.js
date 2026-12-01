@@ -241,6 +241,8 @@ export class Recovery {
       g.stats.score += 750;
       g.stats.rescued += p.pids.length;
       g.saveStats();
+      // Die abgestürzte Maschine wird ersetzt: Ersatz steht auf ihrem Pad, Reserve-Hubschrauber stehen auf dem Abstellplatz
+      if (g.helis[p.i] && g.helis[p.i].crashed && p.i !== p.rescuer) g.respawnHeli(p.i);
       // Wurden Sie von der KI gerettet, übernehmen Sie die Rettungsmaschine
       const c = g.crews[h.index];
       if (c && c.pilot == null) {

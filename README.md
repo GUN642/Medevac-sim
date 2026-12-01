@@ -144,6 +144,11 @@ Für die Maussteuerung einmal ins Bild klicken (Esc gibt die Maus wieder frei). 
 schwenkt die Kamera. Der **Flugassistent** hält bei losgelassenem Stick Höhe und Position und bremst die Sinkrate
 kurz vor dem Aufsetzen.
 
+## Ersatz- und Reserve-Hubschrauber
+
+- Nach einem Absturz mit anschließender Rettung steht die verlorene Maschine wieder auf ihrem Pad in der FOB. Ist kein Spieler mehr an Bord, wird sie nach 15–30 s automatisch ersetzt.
+- Die abgestellten Hubschrauber neben den Pads sind Reserve: zu Fuß hingehen und **E** (Controller Ⓐ, Touch EIN/AUS) drücken – Sie sind Pilot dieses Musters. Ihr bisheriges Muster wird dafür auf dem Abstellplatz geparkt. Getauscht wird eine abgestürzte oder frei in der FOB stehende Maschine.
+
 ## Infanterie
 
 Über **„Als Infanterie beginnen“** im Hauptmenü oder **CREW → Aussteigen** (am Boden) spielen Sie einen Soldaten:

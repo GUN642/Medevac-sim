@@ -562,6 +562,8 @@ class Game {
       if (veh && !(veh.mount && veh.mount.occupied)) { this.vehicles.enter(veh); return; }
       const mt = this.mounts.nearest(this.soldier.pos);
       if (mt) { this.mounts.mount(mt); return; }
+      const rk = this.nearReserve(this.soldier.pos);
+      if (rk >= 0) { this.requestReserve(rk); return; }
       if (this.nearRack()) {
         const w = this.soldier.takeLauncher();
         this.radio(w ? `${w.name} aufgenommen – ${w.mag + w.reserve} Schuss. Wirksam gegen Fahrzeuge.` : 'Sie tragen schon die volle Anzahl Panzerfäuste.', 'Crew', false, true);
@@ -1383,6 +1385,7 @@ class Game {
     if (w.heli2 && this.helis.length < 2) this.addHeli();
     for (let i = 0; i < this.helis.length; i++) this.resetHeli(i);
     this.infantry = !!w.inf;
+    if (w.pk) w.pk.forEach((t, k) => this.world.setParkedType(k, t));   // Reserveplätze wie beim Host
     this.applyCrews(w.c);
     this.missions.applyNet(w.mission);
     this.netReady = true;
@@ -1470,6 +1473,7 @@ class Game {
   }
 
   onHeliCrashed(h) {
+    h.crashedAt = this.time;
     this.missions.onHeliLost(h);
     if (h === this.heli) {
       this.stats.losses++;
@@ -1491,8 +1495,73 @@ class Game {
     if (!h || !h.crashed) return;
     if (this.owns(i)) {
       this.resetHeli(i);
-      this.radio(`TOC: Eine Ersatzmaschine steht auf Pad ${this.padFor(i).name} bereit.`, 'TOC');
+      this.radio(`TOC: Eine Ersatzmaschine steht auf Pad ${this.padFor(i).name} bereit${(this.world.parked || []).some((g) => g.visible) ? ' – oder nehmen Sie einen Reserve-Hubschrauber vom Abstellplatz' : ''}.`, 'TOC');
     } else if (this.role === 'host') this.net.sendTo(this.owner(i), { t: 'reset', i });
+  }
+
+  // ------------------------------------------------------------ Reserve-Hubschrauber und Ersatzmaschinen
+  humansIn(i) { const c = this.crews[i]; return c ? SEATS.filter((s) => c[s] != null).length + c.pax.length : 0; }
+
+  // Abgestellter Reserve-Hubschrauber in Reichweite (zu Fuß, FOB)
+  nearReserve(pos) {
+    const P = this.world.parked || [];
+    let best = -1, bd = 9;
+    P.forEach((g, k) => { if (!g.visible) return; const d = dist2(pos.x, pos.z, g.position.x, g.position.z); if (d < bd) { bd = d; best = k; } });
+    return best;
+  }
+
+  requestReserve(k) {
+    if (this.role === 'client') { this.net.send({ t: 'reserve', k }); return; }
+    this.takeReserve(this.myId, k);
+  }
+
+  // Host: Spieler übernimmt den Reserve-Hubschrauber k. Eine abgestürzte (oder freie, in der FOB stehende)
+  // Maschine wird dafür ersetzt; ihr Muster wird auf dem Reserveplatz abgestellt.
+  takeReserve(pid, k) {
+    const g = this.world.parked[k];
+    const reply = (x) => { if (pid === this.myId) this.radio(x, 'TOC', false, true); else this.net.sendTo(pid, { t: 'radio', x, f: 'TOC' }); };
+    const pp = this.playerPos(pid);
+    if (!g || !g.visible || !pp || dist2(pp.x, pp.z, g.position.x, g.position.z) > 12) return;
+    const type = g.userData.type;
+    if (this.career.on && !this.career.isUnlocked(type)) { reply(`Der ${HELI_TYPES[type].short} ist in Ihrer Karriere noch nicht freigeschaltet.`); return; }
+    const f = this.world.fob;
+    const free = (i) => {
+      const h = this.helis[i];
+      return this.humansIn(i) === 0 && !h.passengers.length && (h.crashed || (h.onGround && dist2(h.pos.x, h.pos.z, f.x, f.z) < 350));
+    };
+    let i = this.helis.findIndex((h, j) => h.crashed && free(j));
+    if (i < 0) i = this.helis.findIndex((h, j) => free(j));
+    if (i < 0) { reply('Alle Hubschrauber sind im Einsatz oder besetzt – die Reserve darf nur getauscht werden, wenn eine Maschine frei in der FOB steht.'); return; }
+    const old = this.helis[i].type;
+    this.applyReserve(k, i, type, old);
+    if (this.net) this.net.send({ t: 'reserve', k, i, ty: type, old });
+    this.requestSeat(pid, i, 'pilot', true);
+    reply(`${HELI_TYPES[type].short} übernommen – Sie sind Pilot von #${i + 1}.${old !== type ? ` Der ${HELI_TYPES[old].short} bleibt auf dem Reserveplatz stehen.` : ''}`);
+  }
+
+  // Alle: Hubschrauber i bekommt das Muster der Reserve k und steht auf deren Platz
+  applyReserve(k, i, type, old) {
+    const g = this.world.parked[k], h = this.helis[i];
+    if (!g || !h) return;
+    const x = g.position.x, z = g.position.z, yaw = g.rotation.y;
+    this.world.setParkedType(k, old);
+    this.setHeliType(i, type);
+    this.resetHeli(i);
+    h.reset(x, this.world.height(x, z) + 0.12, z, yaw);
+    h.apHoldY = h.pos.y;
+    if (i === this.myHeli) this.camInit = false;
+  }
+
+  // Host: abgestürzte Maschinen ohne Spieler werden nach kurzer Zeit in der FOB ersetzt
+  // (nach einer Notlandung erst, wenn die Besatzung gerettet ist)
+  autoRespawn() {
+    if (this.role === 'client') return;
+    this.helis.forEach((h, i) => {
+      if (!h.crashed || this.humansIn(i) > 0) return;
+      if (this.recovery.pr && this.recovery.pr.i === i) return;
+      if (this.time - (h.crashedAt ?? this.time) < (h.quietWreck ? 15 : 30)) return;
+      this.respawnHeli(i);
+    });
   }
 
   handleActions(actions) {
@@ -1763,6 +1832,7 @@ class Game {
     const prevPhase = this.missions.phase;
     this.missions.update(dt);
     this.recovery.update(dt);
+    this.autoRespawn();
     if (this.role !== 'client' && prevPhase !== 'briefing' && this.missions.phase === 'briefing') this.units.refreshPatrols();
 
     // Tanken / Reparieren / Munition an der POL-Pad
@@ -1816,6 +1886,7 @@ class Game {
       else if (vh && !(vh.mount && vh.mount.occupied)) hint = `${key}: ${vh.name} fahren`;
       else if (mt) hint = `${key}: ${mt.kind === 'veh' ? 'Auf das Fahrzeug – MG bedienen' : mt.name + ' besetzen'}`;
       else if (rack) hint = `${key}: Panzerfaust aufnehmen`;
+      else if (this.nearReserve(S.pos) >= 0) hint = `${key}: Reserve-Hubschrauber ${HELI_TYPES[this.world.parked[this.nearReserve(S.pos)].userData.type].short} übernehmen (als Pilot)`;
       else if (near) hint = near.contact ? `${key}: In ${near.spec.short} #${near.index + 1} einsteigen` : 'Hubschrauber noch in der Luft – warten bis er gelandet ist';
       else if (this.recovery.needsCall(this.myId)) hint = `${this.pickupKey()}: Abholung anfordern (Personnel Recovery)`;
       else if (S.reloadT > 0) hint = 'Nachladen …';
