@@ -53,6 +53,7 @@ html, body {
 #vs-wrap { position: absolute; right: 4px; top: 3px; bottom: 3px; width: 5px; background: rgba(0, 0, 0, 0.4); }
 #vs-bar { position: absolute; left: 0; right: 0; top: 50%; height: 50%; background: var(--green); transform-origin: top; }
 #vs-bar.danger { background: var(--red); }
+#lever-mark { position: absolute; left: -4px; right: -4px; height: 3px; margin-top: -1px; background: #fff; box-shadow: 0 0 3px #000; }
 #pax, #ammo { background: var(--hud-bg); padding: 4px 8px; border-radius: 4px; font-size: 15px; font-weight: bold; color: #e8f0d0; }
 .lbl { font-size: 11px; opacity: 0.8; font-weight: normal; margin-right: 4px; }
 

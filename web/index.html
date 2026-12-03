@@ -34,7 +34,7 @@
   <div id="gauges-right">
     <div class="readout"><span>HÖHE</span><b id="r-alt">0</b><small>ft</small></div>
     <div class="readout"><span>FAHRT</span><b id="r-spd">0</b><small>kt</small></div>
-    <div class="readout"><span>STEIG</span><b id="r-vs">0</b><small>ft/m</small><div id="vs-wrap"><div id="vs-bar"></div></div></div>
+    <div class="readout"><span>STEIG</span><b id="r-vs">0</b><small>ft/m</small><div id="vs-wrap"><div id="vs-bar"></div><div id="lever-mark" class="hidden" title="Kollektiv-Hebel"></div></div></div>
     <div class="readout"><span>KURS</span><b id="r-hdg">000°</b></div>
     <div class="readout cycle-only"><span>UHRZEIT</span><b id="clock">06:00</b></div>
     <div id="pax"></div>
@@ -342,6 +342,8 @@
     <label class="check"><input id="set-invertx" type="checkbox"> Zielen: X-Achse invertieren</label>
     <label class="check"><input id="set-mouse-fly" type="checkbox"> Pilot: Maussteuerung (Maus = Steuerknüppel: ←→ rollen, ↑↓ vor/zurück)</label>
     <label class="check"><input id="set-mouse-inv" type="checkbox"> Maussteuerung: vor/zurück umkehren</label>
+    <label class="check"><input id="set-mouse-recenter" type="checkbox"> Maussteuerung: Knüppel federt langsam zur Mitte zurück (sonst bleibt er stehen; zentrieren mit mittlerer Maustaste)</label>
+    <label class="check"><input id="set-collhold" type="checkbox"> Tastatur: Kollektiv als Hebel – bleibt stehen, Steigen/Sinken nur antippen (rastet bei „Höhe halten“ ein, V = Mitte)</label>
     <label class="check"><input id="set-gyro" type="checkbox"> Pilot: Steuerung durch Neigen des Handys (Gyro)</label>
     <label>Gyro-Empfindlichkeit <input id="set-gyro-sens" type="range" min="0.4" max="2.5" step="0.1"></label>
     <label class="check"><input id="set-gyro-inv" type="checkbox"> Gyro: vor/zurück umkehren</label>

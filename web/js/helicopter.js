@@ -462,6 +462,7 @@ export class Helicopter {
       if (this.wireDist < S.rotorRadius * 0.9) { this.crash('In die Hochspannungsleitung geflogen!'); return; }
     }
     if (world.houseHit && world.houseHit(this.pos.x, this.pos.z, S.rotorRadius * 0.55, this.pos.y - S.skidH)) { this.crash('Mit einem Gebäude kollidiert!'); return; }
+    if (world.bldg && world.bldg.heliHit(this.pos.x, this.pos.z, S.rotorRadius * 0.55, this.pos.y - S.skidH)) { this.crash('Mit einem Gebäude kollidiert!'); return; }
     // Bäume: Berührt der Rotor (oder Rumpf) einen Baum, stürzt die Maschine ab.
     // Gesucht wird mit etwas größerem Radius, damit vorher eine Warnung kommt.
     // KI-Piloten (ohne menschlichen Piloten) werden wie bisher nur weggedrückt.

@@ -621,7 +621,8 @@ export class Units {
         for (const ft of g.footTargets()) {
           const sp = ft.s.pos;
           const ds = Math.hypot(sp.x - e.x, sp.y - e.y, sp.z - e.z);
-          if (ds < Math.min(bestD, ENEMY_RANGE) && w.los(e.x, e.y + 1.5, e.z, sp.x, sp.y + 1.4, sp.z)) { bestD = ds; e.tgt = ft; }
+          const ty = sp.y + (ft.s.crouch ? 0.9 : 1.4);
+          if (ds < Math.min(bestD, ENEMY_RANGE) && w.los(e.x, e.y + 1.5, e.z, sp.x, ty, sp.z) && !(w.bldg && w.bldg.segHit(e.x, e.y + 1.5, e.z, sp.x, ty, sp.z) >= 0)) { bestD = ds; e.tgt = ft; }
         }
         if (!e.tgt && (m || e.missionId === 'fob')) {
           let best = 350;
@@ -696,6 +697,18 @@ export class Units {
       p *= S.moving ? 0.7 : 1;
       p *= g.settings.difficulty * (g.nightSys && g.nightSys.night ? 0.7 : 1);
       if (!S.alive) return;
+      // Deckung im Gebäude: trifft die Wand statt den Soldaten
+      const wb = g.world.bldg;
+      if (wb) {
+        _b.set(sp.x, sp.y + (S.crouch ? 0.9 : 1.3), sp.z);
+        const t = wb.segHit(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
+        if (t >= 0) {
+          _b.sub(_a).multiplyScalar(t).add(_a);
+          const hp = _b.clone();
+          g.groundShot(_a, _b, e.heavy ? 2 : 1, rand() < 0.6, () => g.effects.puff(hp.x, hp.y, hp.z, 0.6, 0.55, 0.45, 2, 0.7, 1.2, 0.8));
+          return;
+        }
+      }
       if (rand() < p) {
         _b.set(sp.x + rand.range(-0.2, 0.2), sp.y + 1.1, sp.z + rand.range(-0.2, 0.2));
         const dmg = (e.heavy ? 30 : 9) + rand() * 10;

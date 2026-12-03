@@ -204,6 +204,7 @@ export class Input {
   releaseAll() { for (const k of [...this.keys]) if (!k.startsWith('Mouse')) this.keys.delete(k); this.aim.dx = this.aim.dy = 0; }
 
   setMode(mode) {
+    if (mode !== this.mode) { this.lever = 0; this.mPitch = 0; this.mRoll = 0; }
     this.mode = mode;
     if ((mode === 'pilot' && !this.settings.mouseFly) || mode === 'pax') this.unlockPointer();
     const gunner = mode === 'left' || mode === 'right' || mode === 'ramp';
@@ -336,7 +337,21 @@ export class Input {
     this.kb.roll = sm(this.kb.roll, kr, kr ? 2.5 : 5);
     this.kb.yaw = sm(this.kb.yaw, ky, 5);
     this.kb.collective = sm(this.kb.collective, kc, 4);
-    f.pitch += this.kb.pitch; f.roll += this.kb.roll; f.yaw += this.kb.yaw; f.collective += this.kb.collective;
+    f.pitch += this.kb.pitch; f.roll += this.kb.roll; f.yaw += this.kb.yaw;
+    // Kollektiv als Hebel, der stehen bleibt (Standard): Steigen/Sinken antippen statt dauernd halten –
+    // so bleiben die Finger frei für Vorwärts und Kurve (viele Tastaturen erkennen nur 2–3 Tasten gleichzeitig).
+    // Rastet beim Durchgang durch die Mitte (Höhe halten) ein, bis die Taste losgelassen wird.
+    if (this.settings.collHold !== false && this.mode === 'pilot') {
+      const lv = this.lever || 0;
+      if (kc && !this.leverDetent) {
+        let n = clamp(lv + kc * dt * 0.9, -1, 1);
+        if (lv !== 0 && Math.sign(n) !== Math.sign(lv)) { n = 0; this.leverDetent = true; }
+        this.lever = n;
+      }
+      if (!kc) this.leverDetent = false;
+      if (this.held('coll-center')) this.lever = 0;
+      f.collective += this.lever || 0;
+    } else { this.lever = 0; f.collective += this.kb.collective; }
     // Gyro-Steuerung als Pilot (Touch-Sticks bleiben zusätzlich nutzbar)
     if (this.mode === 'pilot') {
       const gc = this.gyroControl();
@@ -350,8 +365,13 @@ export class Input {
       const inv = this.settings.mouseFlyInvert ? -1 : 1;
       this.mPitch = clamp(this.mPitch - this.mfy * 0.004 * sens * inv, -1, 1);
       this.mRoll = clamp((this.mRoll || 0) + this.mfx * 0.004 * sens, -1, 1);
-      if (this.mfy === 0) this.mPitch -= clamp(this.mPitch, -dt * 0.35, dt * 0.35);
-      if (this.mfx === 0) this.mRoll -= clamp(this.mRoll, -dt * 0.35, dt * 0.35);
+      // Der Knüppel bleibt dort stehen, wohin die Maus ihn bewegt hat (kein Zurückfedern);
+      // zentrieren: mittlere Maustaste (Belegung „Steuerknüppel zentrieren“)
+      if (this.settings.mouseRecenter) {
+        if (this.mfy === 0) this.mPitch -= clamp(this.mPitch, -dt * 0.35, dt * 0.35);
+        if (this.mfx === 0) this.mRoll -= clamp(this.mRoll, -dt * 0.35, dt * 0.35);
+      }
+      if (this.held('stick-center')) { this.mPitch = 0; this.mRoll = 0; }
       if (kp) this.mPitch = 0;
       if (kr) this.mRoll = 0;
       f.pitch += this.mPitch;

@@ -15,7 +15,7 @@ export class HUD {
     this.el = {};
     for (const id of ['hud', 'mission-line', 'mission-step', 'compass', 'wp-text', 'wp-arrow', 'minimap', 'fuel-fill', 'fuel-val', 'fuel-min', 'hp-fill', 'hp-val',
       'pax', 'ammo', 'r-alt', 'r-spd', 'r-vs', 'r-hdg', 'warnings', 'radio', 'crosshair', 'seat-label', 'marker', 'fob-marker', 'hint', 'damage-flash',
-      'status-badge', 'heli-marker', 'crew', 'crew-list', 'crew-line', 'briefing', 'brief-title', 'brief-rows', 'brief-radio', 'result', 'result-title', 'result-rows', 'fullmap', 'fullmap-canvas', 'crashscreen', 'crash-cause', 'fps', 'vs-bar', 'collective-bar'])
+      'status-badge', 'heli-marker', 'crew', 'crew-list', 'crew-line', 'briefing', 'brief-title', 'brief-rows', 'brief-radio', 'result', 'result-title', 'result-rows', 'fullmap', 'fullmap-canvas', 'crashscreen', 'crash-cause', 'fps', 'vs-bar', 'collective-bar', 'lever-mark'])
       this.el[id] = $(id);
     this.compassCtx = this.el.compass.getContext('2d');
     this.miniCtx = this.el.minimap.getContext('2d');
@@ -168,6 +168,10 @@ export class HUD {
     const vsn = clamp(h.vel.y / 10, -1, 1);
     this.el['vs-bar'].style.transform = `scaleY(${vsn})`;
     this.el['vs-bar'].className = vsn < -0.45 && h.agl < 30 ? 'danger' : '';
+    // Stellung des Kollektiv-Hebels (Tastatur): weiße Marke neben der Steigrate
+    const lvOn = g.seat === 'pilot' && g.input.device === 'keyboard' && g.settings.collHold !== false;
+    this.el['lever-mark'].classList.toggle('hidden', !lvOn);
+    if (lvOn) this.el['lever-mark'].style.top = (50 - (g.input.lever || 0) * 50).toFixed(1) + '%';
     // Passagiere
     const pc = h.passengers.length;
     this.el.pax.innerHTML = h.spec.capacity ? `<span class="lbl">KABINE</span> ${pc}/${h.spec.capacity}` : `<span class="lbl">RAKETEN</span> ${h.rockets ?? 0}` + (h.spec.pilotGuns ? ` <span class="lbl">MINIGUN</span> ${h.pgAmmo ?? 0}` : '');

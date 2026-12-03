@@ -11,6 +11,8 @@ export const BIND_DEFS = [
   { id: 'yaw-right', label: 'Pedal rechts (drehen)', def: ['KeyE'], held: true },
   { id: 'coll-up', label: 'Kollektiv: steigen', def: ['Space', 'KeyR'], held: true },
   { id: 'coll-down', label: 'Kollektiv: sinken', def: ['ShiftLeft', 'KeyF'], held: true },
+  { id: 'coll-center', label: 'Kollektiv mittig (Höhe halten)', def: ['KeyV'], held: true },
+  { id: 'stick-center', label: 'Maus-Steuerknüppel zentrieren', def: ['Mouse1'], held: true },
   { id: 'rocket', label: 'Raketen (Apache)', def: ['KeyG'] },
   { id: 'pilot-gun', label: 'Starre Miniguns (UH-1C, Pilot)', def: ['KeyV', 'Mouse0'], held: true },
   { id: 'camera', label: 'Außenansicht / Cockpit', def: ['KeyC'] },

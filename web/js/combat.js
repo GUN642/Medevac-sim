@@ -98,6 +98,14 @@ export class Combat {
         }
         if (d2 < 7 * 7) e.suppress = Math.max(e.suppress, 2.5);
       }
+      // Wandtreffer
+      if (!dead && world.bldg && world.bldg.list.length && world.bldg.segHit(ox, oy, oz, b.p.x, b.p.y, b.p.z) >= 0) {
+        const t = world.bldg.segHit(ox, oy, oz, b.p.x, b.p.y, b.p.z);
+        const hx = ox + sx * t, hy = oy + sy * t, hz = oz + sz * t;
+        fx.puff(hx, hy, hz, 0.6, 0.55, 0.45, 2, 0.7, 1.2, 0.8);
+        if (b.he) this.explode(hx, hy, hz, b.visual, 0.6);
+        dead = true;
+      }
       // Bodentreffer
       if (!dead) {
         const gh = world.groundHeight(b.p.x, b.p.z);

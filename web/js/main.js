@@ -29,6 +29,7 @@ import { Combat, Gunner } from './combat.js';
 import { Units } from './units.js';
 import { Missions } from './missions.js';
 import { Recovery } from './recovery.js';
+import { Buildings } from './buildings.js';
 import { HUD } from './hud.js';
 import { Input } from './input.js';
 import { AudioSys } from './audio.js';
@@ -136,6 +137,7 @@ class Game {
 
     await this.step('Erzeuge Gelände …', 10);
     this.world = T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
+    this.world.bldg = new Buildings(this.scene, this.world);
     buildEnv(this.renderer, this.world.sky, T.sky.hemiGround);
     applyWaterEnv(this.world.water);
     // Grasbüschel im Nahbereich (nicht im Schnee, nicht bei niedriger Qualität)
@@ -972,6 +974,9 @@ class Game {
     bind('set-invertx', 'invertX', Boolean);
     bind('set-mouse-fly', 'mouseFly', Boolean);
     bind('set-mouse-inv', 'mouseFlyInvert', Boolean);
+    bind('set-mouse-recenter', 'mouseRecenter', Boolean);
+    if (s.collHold === undefined) s.collHold = true;
+    bind('set-collhold', 'collHold', Boolean);
     if (s.gyroSens == null) s.gyroSens = 1;
     bind('set-gyro', 'gyro', Boolean, (v) => { if (v) this.input.requestGyro(); document.body.classList.toggle('gyro-on', !!v); });
     bind('set-gyro-sens', 'gyroSens', Number);
@@ -1766,6 +1771,8 @@ class Game {
     });
     const h = this.heli;
     const onFoot = this.seat === 'foot';
+    // Kollektiv-Hebel: am Boden nicht unter die Mitte (sonst müsste man vor dem Start erst „hochkurbeln“)
+    if (this.seat === 'pilot' && (h.contact || h.crashed) && (this.input.lever || 0) < 0 && !this.input.held('coll-down')) this.input.lever = 0;
     if (!onFoot && h.crashed && !(h.quietWreck && this.time - (this.crashAt ?? -10) < 12) && !this.crashShown && this.time - (this.crashAt ?? -10) > 4) {
       this.crashShown = true;
       this.hud.showCrash(h.crashCause);
@@ -2075,6 +2082,24 @@ class Game {
       const py = S.pos.y + (S.crouch ? 1.1 : 1.62);
       const px = S.pos.x + rx * side, pz = S.pos.z + rz * side;
       cam.position.set(px - fx * dist, py - fy * dist, pz - fz * dist);
+      // In und an Gebäuden: Kamera vor die Wand ziehen (vom Kopf aus gesehen)
+      const wb = this.world.bldg;
+      if (wb && wb.list.length) {
+        const hx = S.pos.x, hz = S.pos.z, c = cam.position;
+        const t = wb.segHit(hx, py, hz, c.x + (c.x - hx) * 0.1, c.y + (c.y - py) * 0.1, c.z + (c.z - hz) * 0.1);
+        if (t >= 0) { const k = Math.max(0, t * 1.1 - 0.12); c.set(hx + (c.x - hx) * k, py + (c.y - py) * k, hz + (c.z - hz) * k); }
+        // Soldat im Haus: Kamera bleibt im Raum (sonst schaut sie z. B. von draußen durchs Fenster)
+        const inb = wb.inside(hx, hz);
+        if (inb) {
+          const ox = c.x - hx, oy = c.y - py, oz = c.z - hz;
+          let k = 1;
+          while (k > 0 && wb.inside(hx + ox * k, hz + oz * k) !== inb) k -= 0.1;
+          k = Math.max(0, k);
+          c.set(hx + ox * k, Math.min(py + oy * k, inb.y + 2.5), hz + oz * k);
+        }
+        // Kamera dicht am Kopf: eigene Figur ausblenden, sonst verdeckt sie das Bild
+        if (S.alive && Math.hypot(c.x - hx, c.z - hz) < 1.0) S.group.visible = false;
+      }
       cam.position.y = Math.max(cam.position.y, this.world.groundHeight(cam.position.x, cam.position.z) + 0.4);
       cam.lookAt(px + fx * 50, py + fy * 50, pz + fz * 50);
       fov = zoom ? S.weapon.fov / S.magFactor() : 70;

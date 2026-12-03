@@ -6,6 +6,19 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-03', date: '03.12.2026',
+    de: [
+      'Begehbare Gebäude: In Dörfern und neben manchen Landezonen stehen Häuser mit Tür, Fenstern und Kisten. Wände halten Kugeln auf und versperren dem Feind die Sicht – geduckt unter dem Fenster sind Sie gedeckt.',
+      'Tastatur: Das Kollektiv bleibt stehen wie ein echter Hebel – Steigen/Sinken nur antippen, Mitte rastet ein (V = Höhe halten). Damit gehen Start, Kurve und Vorwärtsflug gleichzeitig, auch auf Tastaturen, die nur zwei Tasten auf einmal erkennen.',
+      'Maussteuerung: Der Knüppel federt nicht mehr zurück – die Maschine hält die Neigung, die Sie mit der Maus eingestellt haben. Mittlere Maustaste zentriert.',
+    ],
+    en: [
+      'Enterable buildings: villages and some landing zones now have houses with a door, windows and crates. Walls stop bullets and block the enemy’s view – crouched below a window you are in cover.',
+      'Keyboard: the collective now stays put like a real lever – just tap climb/descend, it clicks into the middle (V = hold altitude). Take-off, turning and forward flight now work at the same time, even on keyboards that only register two keys at once.',
+      'Mouse flying: the stick no longer springs back – the helicopter keeps the attitude you set with the mouse. Middle mouse button centres it.',
+    ],
+  },
+  {
     id: '2026-11-30', date: '30.11.2026',
     de: [
       'Ersatzmaschinen: Nach Absturz und Rettung steht die verlorene Maschine wieder auf ihrem Pad in der FOB (ohne Spieler an Bord nach 15–30 s automatisch).',

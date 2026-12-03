@@ -356,6 +356,7 @@ export class GrassField {
       const y = w.height(x, z);
       if (y < 0.4) continue;
       if (w.nearFlat && w.nearFlat(x, z, -2)) continue;
+      if (w.bldg && w.bldg.covers(x, z, 0.6)) continue;   // kein Gras durch den Hausboden
       const nr = w.normal(x, z);
       if (nr.y < 0.86) continue;
       if (w.grassOk && !w.grassOk(x, z, y)) continue;
@@ -445,6 +446,7 @@ export class GroundCover {
     const w = this.w;
     if (y < 0.7) return true;
     if (w.nearFlat && w.nearFlat(x, z, 12)) return true;
+    if (w.bldg && w.bldg.covers(x, z, 2.5)) return true;
     if (w.fob && dist2(x, z, w.fob.x, w.fob.z) < (w.fob.r || 250) + 30) return true;
     for (const s of w.sites || []) if (dist2(x, z, s.x, s.z) < 45) return true;
     const vc = Math.max(40, w.villageClear || 0);

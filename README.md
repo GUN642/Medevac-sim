@@ -130,12 +130,18 @@ Minute bis zur Explosion). Jede Störung zwingt zur Landung – außerhalb der F
 | Vor / zurück (Zyklisch) | **Maus ↑/↓** oder W/S | Linker Stick ↕ | Rechter Daumen ↕ |
 | Drehen (Pedale) | **Maus ←/→** oder Q/E | Rechter Stick ↔ | Linker Daumen ↔ |
 | Seitlich neigen | A/D oder ←/→ | Linker Stick ↔ | Rechter Daumen ↔ |
-| Kollektiv (steigen/sinken) | Leertaste/R · Shift/F | Rechter Stick ↕ oder ZR/ZL | Linker Daumen ↕ |
+| Kollektiv (steigen/sinken) | Leertaste/R · Shift/F antippen (Hebel bleibt stehen), V = Höhe halten | Rechter Stick ↕ oder ZR/ZL | Linker Daumen ↕ |
 | Sitz Pilot / Schütze L / R | 1 / 2 / 3, Tab | L / R, Steuerkreuz | Taste SITZ |
 | Besatzung / Platz wechseln | X | ⊖ | Taste CREW |
 | Schütze: zielen / feuern | Maus / Linksklick (Rechtsklick Zoom) | Stick / ZR (ZL Zoom) | Wischen / FEUER |
 | Kamera · Karte · Pause | C · M · Esc | Ⓨ · Ⓧ · ⊕ | Tasten am Rand |
 | Auftrag annehmen | Enter | Ⓐ | Antippen |
+
+**Tastatur:** Das Kollektiv wirkt wie ein echter Hebel – Steigen/Sinken nur antippen, die Stellung bleibt (weiße Marke
+neben der Steigrate). Beim Durchgang durch die Mitte rastet es auf „Höhe halten“ ein; **V** setzt es direkt auf die
+Mitte. So bleiben die Finger frei für Vorwärts und Kurve – viele Tastaturen erkennen nur zwei oder drei Tasten
+gleichzeitig. Abschaltbar in den Einstellungen. **Maussteuerung:** Der Knüppel bleibt dort stehen, wohin Sie die
+Maus bewegt haben; die **mittlere Maustaste** zentriert ihn (Zurückfedern wahlweise in den Einstellungen).
 
 Mit Controller oder Touch hilft eine **leichte Zielhilfe** (Einstellungen: Aus / Leicht / Stark): Über einem Feind
 wird das Zielen gebremst, beim Zielen oder Feuern zieht das Visier sanft auf ihn. Mit der Maus ist sie aus.
@@ -187,6 +193,10 @@ Infanterie-Einsätze – jeweils **vier zur Auswahl** im Briefing (Tasten **1–
 | Zielen / Zoom | Maus / rechte Maustaste | Rechter Stick / ZL | Wischen oder FEUER ziehen / ZOOM |
 | Feuern / Nachladen | Linksklick / R | ZR / Ⓨ | FEUER / LADEN |
 | Ducken / Springen | C / Leertaste | Steuerkreuz → / – | DUCKEN |
+
+**Gebäude als Deckung:** In Dörfern und neben manchen Landezonen stehen begehbare Häuser (nicht in Norwegen und im
+Hochwasser-Einsatz). Durch die Tür hinein – Wände halten Kugeln auf und versperren dem Feind die Sicht, geduckt unter
+dem Fenster ist man gedeckt, am Fenster oder in der Tür stehend nicht. Kisten im Raum dienen als zusätzliche Deckung.
 
 ## Mehrspieler im lokalen Netzwerk
 

@@ -368,11 +368,13 @@ export class Soldier {
     const nx = clamp(this.pos.x + vx * dt, -HALF + 20, HALF - 20), nz = clamp(this.pos.z + vz * dt, -HALF + 20, HALF - 20);
     if (world.height(nx, nz) > -0.8) { this.pos.x = nx; this.pos.z = nz; }
     world.trunkPush(this.pos);
+    if (world.bldg) world.bldg.push(this.pos);
     for (const h of g.helis) {
       const dx = this.pos.x - h.pos.x, dz = this.pos.z - h.pos.z, d = Math.hypot(dx, dz);
       if (d < 2.4 && d > 0.01 && this.pos.y < h.pos.y + 1) { this.pos.x = h.pos.x + (dx / d) * 2.4; this.pos.z = h.pos.z + (dz / d) * 2.4; }
     }
-    const ground = Math.max(world.height(this.pos.x, this.pos.z), -0.6);
+    const fl = world.bldg ? world.bldg.floorAt(this.pos.x, this.pos.z) : null;
+    const ground = Math.max(world.height(this.pos.x, this.pos.z), -0.6, fl ?? -1e9);
     if (inp.jumpPressed && this.onGround) { this.vy = 4.3; this.onGround = false; }
     this.vy -= G * dt;
     this.pos.y += this.vy * dt;
