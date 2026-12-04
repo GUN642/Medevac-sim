@@ -266,14 +266,136 @@ export class MapPicker {
     if (!this.map) await this.build(prev);
     else setTimeout(() => this.map.invalidateSize(), 50);
     this.update();
+    // Mit Controller/Fernbedienung geöffnet: gleich das Fadenkreuz zeigen (sonst wirkt der Fokus auf den Menüknöpfen dahinter)
+    const dev = this.game.input && this.game.input.device;
+    if (dev === 'gamepad' || dev === 'keyboard') setTimeout(() => this.showCursor(), 120);
+    else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   }
-  close() { this.el.classList.add('hidden'); }
+  close() {
+    this.el.classList.add('hidden');
+    if (this.game.input && this.game.input.device === 'gamepad' && this.game.focusFirst) this.game.focusFirst(document.getElementById('menu'));
+  }
+  isOpen() { return !this.el.classList.contains('hidden'); }
+
+  // ---------------------------------------------- Controller/Fernbedienung: Fadenkreuz auf der Karte
+  viewH() {   // sichtbarer Kartenbereich oberhalb des Bedienfelds
+    const panel = this.el.querySelector('.g3d-panel');
+    return Math.max(140, this.el.clientHeight - (panel ? panel.offsetHeight + 10 : 0));
+  }
+  showCursor() {
+    if (!this.map) return;
+    if (!this.cur) {
+      const c = this.cur = document.createElement('div');
+      c.id = 'g3d-cursor';
+      this.el.appendChild(c);
+    }
+    if (!this.padMode) {
+      this.padMode = true;
+      this.el.classList.add('padmode');
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (this.cx == null) {
+        // Start auf dem gewählten Ort, sonst in der Mitte
+        const p = this.sel ? this.map.latLngToContainerPoint([this.sel.lat, this.sel.lon]) : null;
+        const W = this.el.clientWidth, H = this.viewH();
+        this.cx = p && p.x > 0 && p.x < W && p.y > 0 && p.y < H ? p.x : W / 2;
+        this.cy = p && p.x > 0 && p.x < W && p.y > 0 && p.y < H ? p.y : H / 2;
+      }
+    }
+    this.placeCursor();
+  }
+  placeCursor() {
+    const W = this.el.clientWidth, H = this.viewH(), m = 30, top = 64;
+    // Fadenkreuz am Rand: Karte darunter verschieben
+    let px = 0, py = 0;
+    if (this.cx < m) { px = this.cx - m; this.cx = m; } else if (this.cx > W - m) { px = this.cx - (W - m); this.cx = W - m; }
+    if (this.cy < top) { py = this.cy - top; this.cy = top; } else if (this.cy > H - m) { py = this.cy - (H - m); this.cy = H - m; }
+    if (px || py) this.map.panBy([px, py], { animate: false });
+    this.cur.style.transform = `translate(${Math.round(this.cx)}px, ${Math.round(this.cy)}px)`;
+    // Flugplatz unter dem Fadenkreuz hervorheben (wird mit Ⓐ als Startbasis gewählt)
+    let best = null, bd = 28;
+    for (const v of this.marks.values()) {
+      const p = this.map.latLngToContainerPoint([v.a.lat, v.a.lon]);
+      const d = Math.hypot(p.x - this.cx, p.y - this.cy);
+      if (d < bd) { bd = d; best = v; }
+    }
+    if (best !== this.hot) {
+      if (this.hot && this.hot.m.getElement()) this.hot.m.getElement().classList.remove('hot');
+      this.hot = best;
+      if (best && best.m.getElement()) best.m.getElement().classList.add('hot');
+    }
+    this.cur.classList.toggle('on', !!best);
+  }
+  zoomStep(d) {
+    if (!this.map) return;
+    this.showCursor();
+    const z = Math.max(3, Math.min(19, Math.round(this.map.getZoom()) + d));
+    this.map.setZoomAround(L.point(this.cx, this.cy), z, { animate: false });
+  }
+  pickAtCursor() {
+    const now = performance.now();
+    if (now - (this.lastPick || 0) < 300) return;   // Taste kommt auf Android teils doppelt an
+    this.lastPick = now;
+    if (this.hot) { const a = this.hot.a; this.choose({ lat: a.lat, lon: a.lon, name: a.name, airfield: true }); return; }
+    const ll = this.map.containerPointToLatLng(L.point(this.cx, this.cy));
+    this.choose({ lat: ll.lat, lon: ((ll.lng + 540) % 360) - 180, name: null });
+  }
+  padTick(dt, ps, device) {
+    if (!this.map || !ps) return;
+    const mag = Math.hypot(ps.lx, ps.ly);
+    this.stickMag = mag;
+    const zin = ps.rt > 0.5 || ps.ry < -0.6, zout = ps.lt > 0.5 || ps.ry > 0.6;
+    if (mag > 0.08 || zin || zout) this.showCursor();
+    if (!this.padMode) return;
+    if (mag > 0.08) {
+      const k = Math.min(1, mag), sp = 90 + 900 * k * k;   // feinfühlig am Anfang, schnell bei Vollausschlag
+      this.cx += (ps.lx / mag) * k * sp * dt;
+      this.cy += (ps.ly / mag) * k * sp * dt;
+      this.placeCursor();
+    }
+    const zd = zin ? 1 : zout ? -1 : 0;
+    this.zt = (this.zt || 0) - dt;
+    if (zd && (zd !== this.zdir || this.zt <= 0)) { this.zoomStep(zd); this.zt = 0.45; }
+    this.zdir = zd;
+  }
+  // Aktionen von Controller/Tastatur, solange die Kartenauswahl offen ist
+  action(a) {
+    const $ = (id) => document.getElementById(id);
+    const pad = this.game.input && this.game.input.device === 'gamepad';
+    const step = 70;
+    switch (a) {
+      case 'confirm':
+        if (!this.padMode) this.showCursor(); else this.pickAtCursor();
+        break;
+      case 'pause':   // Gamepad ＋: Einsatzgebiet laden · Esc: zurück
+        if (pad && this.sel) this.go(); else if (!pad) this.close();
+        break;
+      case 'crew': this.close(); break;   // Gamepad −
+      case 'camera': {   // Ⓨ: Lage umschalten
+        const m = $('g3d-mode'); m.value = m.value === 'combat' ? 'peace' : 'combat'; this.update();
+        break;
+      }
+      case 'map': {   // Ⓧ: vom nächsten Flugplatz starten an/aus
+        const c = $('g3d-nearfield'); if (!$('g3d-nearwrap').classList.contains('hidden')) c.checked = !c.checked;
+        break;
+      }
+      case 'seat-prev': this.zoomStep(-1); break;
+      case 'seat-next': case 'pad-r': this.zoomStep(1); break;
+      case 'nav-up': case 'nav-down': case 'nav-left': case 'nav-right':
+        if ((this.stickMag || 0) > 0.4) break;   // Stickbewegung erzeugt zusätzlich Menü-Navigation
+        if (!this.padMode) { this.showCursor(); break; }
+        if (a === 'nav-up') this.cy -= step; else if (a === 'nav-down') this.cy += step;
+        else if (a === 'nav-left') this.cx -= step; else this.cx += step;
+        this.placeCursor();
+        break;
+      default: break;
+    }
+  }
   status(t) { document.getElementById('g3d-status').textContent = t; }
 
   async build(prev) {
     const Lf = await leaflet();
     const $ = (id) => document.getElementById(id);
-    const map = this.map = Lf.map('g3d-map', { zoomControl: true, attributionControl: true, worldCopyJump: true })
+    const map = this.map = Lf.map('g3d-map', { zoomControl: true, attributionControl: true, worldCopyJump: true, keyboard: false })
       .setView(prev ? [prev.lat, prev.lon] : [48.9, 9.9], prev ? 11 : 6);
     map.attributionControl.setPrefix(false);
     // Hybridkarte: Google-Luftbild + Google-Beschriftung (Rückfall: Esri)
@@ -291,6 +413,9 @@ export class MapPicker {
     for (const a of AIRFIELDS) this.addField(a);
     map.on('click', (e) => this.choose({ lat: e.latlng.lat, lon: e.latlng.lng, name: null }));
     map.on('moveend', () => this.scanFields());
+    map.on('zoomend moveend', () => { if (this.padMode && this.cur) this.placeCursor(); });
+    // Maus/Touch auf der Karte: Fadenkreuz ausblenden
+    map.on('mousedown touchstart', () => { if (this.padMode) { this.padMode = false; this.el.classList.remove('padmode'); } });
     if (prev) this.choose({ lat: prev.lat, lon: prev.lon, name: prev.startName, airfield: true, label: prev.label }, true);
     $('g3d-go').onclick = () => this.go();
     $('g3d-cancel').onclick = () => this.close();

@@ -443,4 +443,14 @@ body:not(.cycle) .cycle-only { display: none !important; }
 #g3d-attrib { position: fixed; left: 6px; bottom: 4px; z-index: 6; font: 11px Arial, sans-serif; color: rgba(255, 255, 255, 0.85); text-shadow: 0 0 3px #000; pointer-events: none; max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #g3d-picker .g3d-panel .row-buttons { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 8px; margin-top: 2px; }
 #g3d-picker .g3d-panel button { padding: 8px 14px; font-size: 14px; }
+#g3d-picker .g3d-padhint { display: none; font-size: 13px; color: #ffd257; }
+#g3d-picker.padmode .g3d-padhint { display: block; }
+#g3d-picker.padmode .g3d-hint { display: none; }
+#g3d-cursor { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; z-index: 1; pointer-events: none; display: none; }
+#g3d-picker.padmode #g3d-cursor { display: block; }
+#g3d-cursor::before, #g3d-cursor::after { content: ''; position: absolute; background: #ffd257; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+#g3d-cursor::before { left: 21px; top: 0; width: 2px; height: 44px; }
+#g3d-cursor::after { top: 21px; left: 0; height: 2px; width: 44px; }
+#g3d-cursor.on::before, #g3d-cursor.on::after { background: #7dff6a; }
+.g3d-af.hot span { transform: scale(1.35); border-color: #ffd257; box-shadow: 0 0 0 3px rgba(255, 210, 87, 0.6); }
 @media (max-height: 520px) { #g3d-picker .g3d-hint { display: none; } #g3d-picker .g3d-panel { gap: 4px; padding: 8px 12px; } }

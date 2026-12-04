@@ -1604,6 +1604,8 @@ class Game {
 
   handleActions(actions) {
     for (const a of actions) {
+      // Kartenauswahl (Google 3D) hat eine eigene Controller-/Tastatursteuerung
+      if (this.picker && this.picker.isOpen()) { this.picker.action(a); continue; }
       if (a === 'chat' && this.state !== 'menu') { this.comms.openChat(); continue; }
       if (a === 'music') { if (this.state === 'playing' && document.body.dataset.theme === 'vietnam') this.music.toggle(); continue; }
       const blocking = !$('confirm').classList.contains('hidden') || this.state === 'menu' || this.state === 'paused' || this.hud.briefOpen || this.crashShown || this.hud.crewOpen || !$('lobby').classList.contains('hidden');
@@ -1750,6 +1752,8 @@ class Game {
     this.last = now;
     this.input.update(dt);
     this.handleActions(this.input.popActions());
+    // Kartenauswahl deckt alles ab: 3D-Szene dahinter nicht rendern (TV/Handy bleiben flüssig)
+    if (this.picker && this.picker.isOpen()) { this.picker.padTick(dt, this.input.padStick, this.input.device); if (this.state === 'menu' && this.role === 'solo') return; }
     if (this.net) this.net.update(dt);
     this.comms.update();
     // Im Mehrspieler läuft die Simulation auch im Pausenmenü weiter

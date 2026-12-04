@@ -12,12 +12,14 @@ export const CHANGELOG = [
       'Militärflugplätze sind auf der Karte markiert und als Startbasis wählbar (z. B. Heeresflugplatz Laupheim). Liegt beim angetippten Ort ein Flugplatz in der Nähe, startet man von dort.',
       'MEDEVAC-Flüge enden an echten Krankenhäusern, wenn vorhanden auf deren Hubschrauberlandeplatz – etwa von Laupheim ins Bundeswehrkrankenhaus Ulm.',
       'Gebäude und Bäume der 3D-Aufnahmen sind echte Hindernisse. Landezonen sucht das Spiel selbst auf freien Flächen in der Umgebung.',
+      'Ortswahl auch mit Controller oder TV-Fernbedienung: Fadenkreuz mit dem linken Stick bzw. Steuerkreuz, Ⓐ wählt, L/R zoomt, ＋ lädt das Einsatzgebiet.',
     ],
     en: [
       'New map “Google 3D – choose any location”: tap a place on a hybrid map and fly missions there in Google’s photorealistic 3D imagery – with the H145M, CH-53GS or CH-47.',
       'Military airfields are marked on the map and can be chosen as home base (e.g. Laupheim Army Airfield). If you tap a place with an airfield nearby, you start from there.',
       'MEDEVAC flights end at real hospitals, on their helipad where one exists – e.g. from Laupheim to the Bundeswehr hospital in Ulm.',
       'Buildings and trees in the 3D imagery are real obstacles. The game finds landing zones on open ground in the area by itself.',
+      'Location picker works with a controller or TV remote too: crosshair on the left stick or D-pad, Ⓐ selects, L/R zooms, ＋ loads the area.',
     ],
   },
   {

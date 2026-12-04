@@ -488,6 +488,7 @@ const EN = {
   'Vom nächsten Flugplatz starten (bis 12 km)': 'Start from the nearest airfield (up to 12 km)',
   'Gefechtseinsatz (Feindkontakt)': 'Combat operation (enemy contact)', 'Friedensbetrieb (Rettung, Transport)': 'Peacetime operations (rescue, transport)',
   'EINSATZGEBIET LADEN': 'LOAD AREA', 'SUCHEN': 'SEARCH', 'Ort suchen (z. B. Laupheim) oder Koordinaten 48.22, 9.91': 'Search a place (e.g. Laupheim) or coordinates 48.22, 9.91',
+  'Linker Stick: Fadenkreuz · Ⓐ: Ort/Flugplatz wählen · L/R oder ZL/ZR: Zoom · Ⓨ: Lage · Ⓧ: Flugplatz-Start · ＋: Laden · −: Zurück': 'Left stick: crosshair · Ⓐ: pick place/airfield · L/R or ZL/ZR: zoom · Ⓨ: situation · Ⓧ: airfield start · ＋: load · −: back',
   'Militärflugplatz (✈) wählen oder einen beliebigen Ort antippen.': 'Choose a military airfield (✈) or tap any location.',
   'Suche …': 'Searching …', 'Nichts gefunden.': 'Nothing found.', 'Suche nicht erreichbar.': 'Search unavailable.',
   'Google-Luftbild nicht erreichbar – Ersatzkarte (Esri). Die 3D-Ansicht braucht trotzdem Cesium ion.': 'Google imagery unavailable – fallback map (Esri). The 3D view still needs Cesium ion.',

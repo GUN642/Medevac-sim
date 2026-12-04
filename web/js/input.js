@@ -406,6 +406,8 @@ export class Input {
 
     // Gamepad (Standard-Mapping)
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    // Rohwerte der Sticks/Trigger für Oberflächen mit eigener Pad-Steuerung (z. B. Kartenauswahl)
+    const ps = this.padStick = { lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 };
     for (const gp of pads) {
       if (!gp || !gp.connected) continue;
       const ax = gp.axes;
@@ -435,6 +437,7 @@ export class Input {
       if (gp.mapping !== 'standard' && ax.length >= 6 && (Math.abs(cal.rest[3]) > 0.3 || (cal.moved[5] > 0.35 && cal.moved[3] < 0.2))) rj = 5;
       if (gp.mapping !== 'standard' && ax.length >= 6 && Math.abs(cal.rest[2]) > 0.3 && Math.abs(cal.rest[3]) < 0.3) { ri = 3; rj = 5; }
       const lx = A(0), ly = A(1), rx = A(ri), ry = A(rj);
+      ps.lx += lx; ps.ly += ly; ps.rx += rx; ps.ry += ry; ps.lt = Math.max(ps.lt, b(6)); ps.rt = Math.max(ps.rt, b(7));
       const any = Math.abs(lx) + Math.abs(ly) + Math.abs(rx) + Math.abs(ry) + b(6) + b(7) > 0.2 || gp.buttons.some((x) => x.pressed);
       if (any && this.device !== 'gamepad') { this.device = 'gamepad'; this.onDevice && this.onDevice(); }
       if (this.mode === 'pilot') {
