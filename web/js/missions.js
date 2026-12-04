@@ -47,8 +47,10 @@ export class Missions {
   medDest(from) {
     const w = this.game.world, H = w.hospitals || [];
     if (!H.length || !from) return this.fobPoint(w.fob.pads.med);
-    const near = H.slice().sort((a, b) => dist2(a.x, a.z, from.x, from.z) - dist2(b.x, b.z, from.x, from.z));
-    const bw = H.find((h) => /bundeswehr/i.test(h.name));
+    // nur Krankenhäuser bis 10 km vom Aufnahmeort, sonst wie üblich zum Lazarett der FOB
+    const near = H.filter((h) => dist2(h.x, h.z, from.x, from.z) <= 10000).sort((a, b) => dist2(a.x, a.z, from.x, from.z) - dist2(b.x, b.z, from.x, from.z));
+    if (!near.length) return this.fobPoint(w.fob.pads.med);
+    const bw = near.find((h) => /bundeswehr/i.test(h.name));
     const h = !T.peaceful && bw && rand() < 0.45 ? bw : rand() < 0.75 ? near[0] : rand.pick(near.slice(0, 3));
     return { name: h.name, short: h.name, x: h.x, z: h.z, y: h.y, kind: 'hospital', hospital: h, radius: 30 };
   }

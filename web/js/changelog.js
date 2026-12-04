@@ -6,6 +6,21 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-04c', date: '04.12.2026',
+    de: [
+      'Google 3D: Wetter wirkt jetzt sichtbar – Dunst, Frühnebel, Schauer, Gewitter und Schnee mit passender Sichtweite; Wolken auch auf der großen Karte rund um den Hubschrauber.',
+      'MEDEVAC zum Krankenhaus nur, wenn eines höchstens 10 km vom Aufnahmeort entfernt ist – sonst wie gewohnt zum Lazarett der FOB.',
+      'Hindernisdaten werden robuster geladen (kleinere Abfragen, weitere Server, Zwischenspeicher, Nachladen im Flug). Der Funk meldet, wie viele Leitungen und Windräder gefunden wurden – oder dass die Daten nicht erreichbar sind.',
+      'BINGO-FUEL-Warnung rechnet mit dem echten Verbrauch der Maschine (auf Google 3D kam sie viel zu früh).',
+    ],
+    en: [
+      'Google 3D: weather is now visible – haze, mist, showers, thunderstorms and snow with matching visibility; clouds around the helicopter even on the large map.',
+      'MEDEVAC to a hospital only if one is within 10 km of the pickup – otherwise to the FOB aid station as usual.',
+      'Obstacle data loads more reliably (smaller queries, more servers, caching, loading during flight). The radio reports how many power lines and wind turbines were found – or that the data is unavailable.',
+      'The BINGO FUEL warning uses the aircraft’s real fuel burn (it came far too early on Google 3D).',
+    ],
+  },
+  {
     id: '2026-12-04b', date: '04.12.2026',
     de: [
       'Google 3D: reale Hochspannungsleitungen mit Masten und durchhängenden Leiterseilen, Seilbahnen, Windräder (mit drehenden Rotoren), Sendemasten, Türme und Schornsteine aus OpenStreetMap – nachts mit blinkender roter Befeuerung.',

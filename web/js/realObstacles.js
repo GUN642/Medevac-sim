@@ -16,16 +16,26 @@ const PYLON_H = 42;        // Höhe des Mastmodells (floodModels)
 const WIND_YAW = 0.8;      // alle Windräder stehen gleich im Wind
 
 // ------------------------------------------------------------------ Laden
+// Leitungen und Punkt-Hindernisse getrennt abfragen (kleinere Abfragen laufen seltener in Zeitlimits);
+// Ergebnis im Browser-Cache halten, damit der nächste Start am selben Ort nicht wieder warten muss
 export async function fetchObstacles(lat, lon, half) {
+  const key = `https://hotlz.local/osm-obst/v1/${lat.toFixed(3)}/${lon.toFixed(3)}/${Math.round(half / 1000)}`;
+  let cache = null;
+  try {
+    cache = await caches.open('hotlz-osm');
+    const hit = await cache.match(key);
+    if (hit) return await hit.json();
+  } catch (e) { cache = null; }
   const dLat = half / 111320, dLon = half / (111320 * Math.cos((lat * Math.PI) / 180));
   const bb = `${(lat - dLat).toFixed(5)},${(lon - dLon).toFixed(5)},${(lat + dLat).toFixed(5)},${(lon + dLon).toFixed(5)}`;
-  const q = `[out:json][timeout:60];(
-    way["power"="line"](${bb});
-    way["aerialway"~"^(cable_car|gondola|chair_lift|mixed_lift|goods)$"](${bb});
-    node["power"="generator"]["generator:source"="wind"](${bb});
-    node["man_made"~"^(mast|tower|chimney)$"](${bb});
-  );out geom qt;`;
-  return overpass(q, 70000);
+  const lines = await overpass(`[out:json][timeout:90];(way["power"="line"](${bb});way["aerialway"~"^(cable_car|gondola|chair_lift|mixed_lift|goods)$"](${bb}););out geom qt;`, 100000);
+  let pts = [];
+  try {
+    pts = await overpass(`[out:json][timeout:60];(node["power"="generator"]["generator:source"="wind"](${bb});node["man_made"~"^(mast|tower|chimney)$"](${bb}););out qt;`, 70000);
+  } catch (e) { console.warn('Hindernisse (Punkte)', e); }
+  const els = lines.concat(pts);
+  try { if (cache) await cache.put(key, new Response(JSON.stringify(els), { headers: { 'Content-Type': 'application/json' } })); } catch (e) { /* egal */ }
+  return els;
 }
 
 const num = (v) => { const m = /[\d.]+/.exec(String(v || '')); return m ? parseFloat(m[0]) : NaN; };

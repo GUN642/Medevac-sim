@@ -258,7 +258,8 @@ class Game {
     this.storm = s;
     if (this.baseGusts === undefined) this.baseGusts = T.gusts || 0;
     T.gusts = this.baseGusts + s * 1.8 + W.gust;
-    this.scene.fog.density = this.fogDensity * (1 + s * 14) * W.fog;
+    // Google 3D: sehr geringe Grunddichte (Fernsicht über 50 km) – Wetter dort stärker gewichten (Nebel ≈ 600 m Sicht)
+    this.scene.fog.density = this.fogDensity * (1 + s * 14) * (T.real ? Math.exp((W.fog - 1) * 0.95) : W.fog);
     // Brownout in der Wüste: die Staubwolke um den eigenen Hubschrauber schluckt die Sicht
     const K = T.heavyDust || 0, hb = K && this.heli && this.seat !== 'foot' && !this.heli.crashed ? this.heli.brownout || 0 : 0;
     if (hb > 0.01) this.scene.fog.density *= 1 + hb * hb * 45 * K;
@@ -1957,7 +1958,9 @@ class Game {
       if ((h.vrs || 0) > 0.3) warnings.push({ text: 'WIRBELRINGSTADIUM – FAHRT AUFNEHMEN!', level: 'crit' });
       else if (h.fuel < 12) warnings.push({ text: 'TREIBSTOFF KRITISCH', level: 'crit' });
       else if (h.fuel < 25) warnings.push({ text: 'TREIBSTOFF NIEDRIG – TANKEN', level: 'warn' });
-      const needed = (dF / 48) * 0.14 + 4;
+      // Bedarf bis zur FOB: Reiseflug (ca. 80 % vmax) mit dem tatsächlichen Verbrauch der Maschine
+      const vCruise = Math.max(35, (h.spec.vmax || 110) * 0.514 * 0.8);
+      const needed = (dF / vCruise) * (FUEL.idleBurn + FUEL.thrustBurn * 0.7) * (h.spec.burn || 1) * (T.real ? 0.45 : 1) + 4;
       if (h.engineOn && dF > 400 && h.fuel < needed * 1.25) warnings.push({ text: 'BINGO FUEL – SOFORT ZUR FOB', level: 'crit' });
       if (h.leak) warnings.push({ text: 'TANKLECK', level: 'crit' });
       if (h.hp < 25) warnings.push({ text: 'STRUKTUR KRITISCH', level: 'crit' });

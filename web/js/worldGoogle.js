@@ -84,6 +84,17 @@ export class GoogleWorld extends World {
     x.fillStyle = '#3a4a2c'; x.fillRect(0, 0, size, size);
     return c;
   }
+  attachObstacles(els) {
+    if (!els) { this.obstMsg = 'Hindernisdaten (OpenStreetMap) nicht erreichbar – Leitungen und Windräder werden nicht angezeigt. Augen auf!'; return; }
+    try {
+      this.obst = new Obstacles(this, els);
+      this.scene.add(this.obst.group);
+      if (this.near) this.obst.reground(this.near);
+      const n = (k) => this.obst.points.filter((p) => p.kind === k).length;
+      const L = this.obst.lines.filter((l) => l.kind === 'power').length;
+      this.obstMsg = `Luftfahrthindernisse im Einsatzgebiet: ${L} Hochspannungsleitungen, ${n('wind')} Windräder, ${n('mast') + n('tower') + n('chimney')} Masten/Türme.`;
+    } catch (e) { console.warn('Hindernisse', e); this.obst = null; }
+  }
   // Kollision/Warnung (Hubschrauber)
   wireDistance(p) { return this.obst ? this.obst.wireDistance(p) : 1e9; }
   obstacleDistance(p) { return this.obst ? this.obst.pointDistance(p) : null; }
@@ -324,7 +335,7 @@ export class GoogleWorld extends World {
     await step('Verbinde mit Google 3D (Cesium ion) …', 12);
     // Hochspannungsleitungen, Windräder, Masten (OpenStreetMap) parallel laden
     const obstP = CFG.testObst ? Promise.resolve(CFG.testObst)
-      : fetchObstacles(CFG.lat, CFG.lon, Math.min(HALF, 30000)).catch((e) => { console.warn('Hindernisse', e); return null; });
+      : fetchObstacles(CFG.lat, CFG.lon, Math.min(HALF, 22000)).catch((e) => { console.warn('Hindernisse', e); this.obstErr = String(e && e.message || e); return null; });
     // Flugplatz: Stützpunkt auf ebene Flächen legen
     const G0 = await this.survey(0, 0, 1200, 600, { color: true, timeout: 40000, onRoot: () => step('Lade Flugplatz (3D-Kacheln) …', 20) });
     if (!this.tiles.root) throw new Error(this.error || 'Google-3D-Kacheln nicht erreichbar');
@@ -338,13 +349,11 @@ export class GoogleWorld extends World {
     await step('Lade Lagekarte …', 32);
     await this.surveyFar();
     await step('Lade Hochspannungsleitungen und Hindernisse …', 36);
-    const els = await Promise.race([obstP, sleep(35000).then(() => null)]);
-    if (els) {
-      try {
-        this.obst = new Obstacles(this, els);
-        this.scene.add(this.obst.group);
-      } catch (e) { console.warn('Hindernisse', e); this.obst = null; }
-    }
+    // höchstens 20 s warten – sonst später im Flug nachladen
+    let late = true;
+    const els = await Promise.race([obstP.then((v) => { late = false; return v; }), sleep(20000).then(() => null)]);
+    if (!late) this.attachObstacles(els);
+    else obstP.then((v) => { this.pendingObst = v || 'fail'; });
     // Krankenhäuser und erste Landezonen
     const hosp = (CFG.hospitals || []).map((h) => ({ ...h, ...this.hospGame(h) })).filter((h) => Math.abs(h.x) < HALF - 400 && Math.abs(h.z) < HALF - 400)
       .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
@@ -623,6 +632,18 @@ export class GoogleWorld extends World {
         for (const m of this.mats) m.color.setScalar(k);
       }
     }
+    // Wolken: 16-km-Feld um die Kamera (sonst wären sie auf der großen Karte kaum zu sehen), Höhe über der Basis
+    if (this.clouds) {
+      const cg = this.clouds, B = 8000;
+      cg.position.y = (this.fob.y || 0) - 250;
+      for (const c of cg.children) {
+        const wx = c.position.x + cg.position.x, wz = c.position.z + cg.position.z;
+        if (wx - camera.position.x > B) c.position.x -= 2 * B; else if (camera.position.x - wx > B) c.position.x += 2 * B;
+        if (wz - camera.position.z > B) c.position.z -= 2 * B; else if (camera.position.z - wz > B) c.position.z += 2 * B;
+      }
+    }
+    if (this.pendingObst) { const v = this.pendingObst; this.pendingObst = null; this.attachObstacles(v === 'fail' ? null : v); }
+    if (this.obstMsg && g && g.state === 'playing' && g.radio) { g.radio(this.obstMsg, 'TOC'); this.obstMsg = null; }
     if (this.obst) this.obst.update(dt, t, camera, clamp((0.6 - (this.tint || 1)) / 0.35, 0, 1));
     // Quellenangabe (Google und Datenlieferanten) ab und zu erneuern
     this.attrT = (this.attrT || 0) - dt;
