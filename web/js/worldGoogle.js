@@ -13,6 +13,7 @@ import { T } from './theme.js';
 import * as M from './models.js';
 import * as A from './afgModels.js';
 import { dist2, clamp } from './util.js';
+import { fetchObstacles, Obstacles } from './realObstacles.js';
 import { enuFrame, ionToken, googleKey, ION_ASSET_3D, fmtLatLon, mapTileSources } from './gmap.js';
 
 let CFG = null;
@@ -83,6 +84,9 @@ export class GoogleWorld extends World {
     x.fillStyle = '#3a4a2c'; x.fillRect(0, 0, size, size);
     return c;
   }
+  // Kollision/Warnung (Hubschrauber)
+  wireDistance(p) { return this.obst ? this.obst.wireDistance(p) : 1e9; }
+  obstacleDistance(p) { return this.obst ? this.obst.pointDistance(p) : null; }
   gridRef(x, z) { const p = this.geo.toLatLon(x, z); return fmtLatLon(p.lat, p.lon); }
   // Luftbildkacheln für die zoombare Lagekarte (null, solange noch nicht bekannt)
   mapTiles() {
@@ -301,6 +305,7 @@ export class GoogleWorld extends World {
       if (opts.maxD && d0 > opts.maxD) continue;
       const f = this.flatAt(G, x, z, r);
       if (!f || f.dev > maxDev) continue;
+      if (this.obst && !opts.roofOk && this.obst.clearance(x, z) < r + 40) continue;   // nicht unter Leitungen/neben Windrädern
       if (!opts.roofOk && f.down > 2.5) continue;       // Dachkante oder Abbruch
       if (f.up > (opts.upMax || 9)) continue;            // Gebäude/Wald zu dicht
       const c = this.colorAt(G, x, z, r * 0.6);
@@ -317,6 +322,9 @@ export class GoogleWorld extends World {
   // ------------------------------------------------------------ Aufbau (beim Laden)
   async ready(step = async () => {}) {
     await step('Verbinde mit Google 3D (Cesium ion) …', 12);
+    // Hochspannungsleitungen, Windräder, Masten (OpenStreetMap) parallel laden
+    const obstP = CFG.testObst ? Promise.resolve(CFG.testObst)
+      : fetchObstacles(CFG.lat, CFG.lon, Math.min(HALF, 30000)).catch((e) => { console.warn('Hindernisse', e); return null; });
     // Flugplatz: Stützpunkt auf ebene Flächen legen
     const G0 = await this.survey(0, 0, 1200, 600, { color: true, timeout: 40000, onRoot: () => step('Lade Flugplatz (3D-Kacheln) …', 20) });
     if (!this.tiles.root) throw new Error(this.error || 'Google-3D-Kacheln nicht erreichbar');
@@ -329,6 +337,14 @@ export class GoogleWorld extends World {
     // Ganze Karte grob (Höhen und Lagekarte)
     await step('Lade Lagekarte …', 32);
     await this.surveyFar();
+    await step('Lade Hochspannungsleitungen und Hindernisse …', 36);
+    const els = await Promise.race([obstP, sleep(35000).then(() => null)]);
+    if (els) {
+      try {
+        this.obst = new Obstacles(this, els);
+        this.scene.add(this.obst.group);
+      } catch (e) { console.warn('Hindernisse', e); this.obst = null; }
+    }
     // Krankenhäuser und erste Landezonen
     const hosp = (CFG.hospitals || []).map((h) => ({ ...h, ...this.hospGame(h) })).filter((h) => Math.abs(h.x) < HALF - 400 && Math.abs(h.z) < HALF - 400)
       .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
@@ -596,6 +612,7 @@ export class GoogleWorld extends World {
         G.h[k] = v;
       }
       this.near = G;
+      if (this.obst) this.obst.reground(G);
     }
     // Tageslicht: unbeleuchtete Kacheln mit der Umgebungshelligkeit tönen
     const g = this.game;
@@ -606,6 +623,7 @@ export class GoogleWorld extends World {
         for (const m of this.mats) m.color.setScalar(k);
       }
     }
+    if (this.obst) this.obst.update(dt, t, camera, clamp((0.6 - (this.tint || 1)) / 0.35, 0, 1));
     // Quellenangabe (Google und Datenlieferanten) ab und zu erneuern
     this.attrT = (this.attrT || 0) - dt;
     if (this.attrT <= 0) {

@@ -6,6 +6,19 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-04b', date: '04.12.2026',
+    de: [
+      'Google 3D: reale Hochspannungsleitungen mit Masten und durchhängenden Leiterseilen, Seilbahnen, Windräder (mit drehenden Rotoren), Sendemasten, Türme und Schornsteine aus OpenStreetMap – nachts mit blinkender roter Befeuerung.',
+      'Alle Hindernisse sind echt: Berührung führt zum Absturz, vorher warnt das Cockpit („STROMLEITUNG“ bzw. „HINDERNIS – ABSTAND HALTEN!“). Landezonen werden nicht mehr unter Leitungen gelegt.',
+      'Leitungen und Hindernisse sind auf Lagekarte und Minikarte eingezeichnet.',
+    ],
+    en: [
+      'Google 3D: real power lines with pylons and sagging conductors, aerial ropeways, wind turbines (with spinning rotors), radio masts, towers and chimneys from OpenStreetMap – with flashing red obstacle lights at night.',
+      'All obstacles are real: touching one is a crash, the cockpit warns before (“POWER LINE” / “OBSTACLE – KEEP CLEAR!”). Landing zones are no longer placed under power lines.',
+      'Power lines and obstacles are shown on the map and minimap.',
+    ],
+  },
+  {
     id: '2026-12-04', date: '04.12.2026',
     de: [
       'Neue Karte „Google 3D – Ort frei wählbar“: Auf einer Hybridkarte einen Ort antippen und dort in den fotorealistischen Google-3D-Aufnahmen Einsätze fliegen – mit H145M, CH-53GS oder CH-47.',

@@ -109,7 +109,7 @@ const BWK = [
 
 // ------------------------------------------------------------------ OpenStreetMap (Overpass)
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-async function overpass(q, timeoutMs = 30000) {
+export async function overpass(q, timeoutMs = 30000) {
   let err = null;
   for (const url of OVERPASS) {
     const ctl = new AbortController();

@@ -1978,6 +1978,7 @@ class Game {
     else if (wx && wx.snow > 0.5) warnings.push({ text: 'SCHNEESCHAUER – SICHT EINGESCHRÄNKT', level: 'warn' });
     else if (wx && wx.fog > 4) warnings.push({ text: 'NEBEL – SICHT EINGESCHRÄNKT', level: 'warn' });
     if (h.wireDist < 110 && !h.crashed) warnings.push({ text: 'STROMLEITUNG – ABSTAND HALTEN!', level: h.wireDist < 55 ? 'crit' : 'warn' });
+    if (h.obstDist < 90 && !h.crashed) warnings.push({ text: 'HINDERNIS – ABSTAND HALTEN!', level: h.obstDist < 40 ? 'crit' : 'warn' });
     const critical = warnings.some((x) => x.level === 'crit');
 
     this.effects.update(dt, this.camera.position);

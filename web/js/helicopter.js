@@ -463,6 +463,15 @@ export class Helicopter {
       this.wireDist = world.wireDistance(this.pos);
       if (this.wireDist < S.rotorRadius * 0.9) { this.crash('In die Hochspannungsleitung geflogen!'); return; }
     }
+    // Google 3D: Windräder, Masten, Türme, Schornsteine
+    if (world.obstacleDistance) {
+      const o = world.obstacleDistance(this.pos);
+      this.obstDist = o ? o.d : 1e9;
+      if (o && o.d < S.rotorRadius * 0.85) {
+        this.crash({ wind: 'In ein Windrad geflogen!', tower: 'Gegen einen Mast geflogen!', mast: 'Gegen einen Sendemast geflogen!', chimney: 'Gegen einen Schornstein geflogen!' }[o.what] || 'Gegen ein Hindernis geflogen!');
+        return;
+      }
+    }
     if (world.houseHit && world.houseHit(this.pos.x, this.pos.z, S.rotorRadius * 0.55, this.pos.y - S.skidH)) { this.crash('Mit einem Gebäude kollidiert!'); return; }
     if (world.bldg && world.bldg.heliHit(this.pos.x, this.pos.z, S.rotorRadius * 0.55, this.pos.y - S.skidH)) { this.crash('Mit einem Gebäude kollidiert!'); return; }
     // Bäume: Berührt der Rotor (oder Rumpf) einen Baum, stürzt die Maschine ab.

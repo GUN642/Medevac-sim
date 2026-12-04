@@ -410,6 +410,7 @@ export class HUD {
     c.fillRect(0, 0, S, S);
     c.drawImage(mc, sx, sz, span * scale, span * scale, 0, 0, S, S);
     const toS = (x, z) => [((x - h.pos.x) / span + 0.5) * S, ((z - h.pos.z) / span + 0.5) * S];
+    if (w.obst) w.obst.drawMap(c, toS, S / span, S);
     // Landezonen
     c.strokeStyle = 'rgba(255,255,255,0.5)';
     c.lineWidth = 1;
@@ -499,6 +500,7 @@ export class HUD {
         }
       }
     }
+    if (w.obst) w.obst.drawMap(c, toS, k, size);
     const fs = Math.round(size / 55);
     c.font = `${fs}px Arial`;
     c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)';

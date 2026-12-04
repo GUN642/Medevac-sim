@@ -53,6 +53,10 @@ auf ebene Flächen des Flugplatzes gesetzt, Landezonen sucht das Spiel selbst au
 nach dem nächsten Ort). **MEDEVAC-, CSAR- und Suchflüge enden an echten Krankenhäusern** aus OpenStreetMap – wenn
 vorhanden auf deren Hubschrauberlandeplatz (z. B. Heeresflugplatz Laupheim → Bundeswehrkrankenhaus Ulm).
 
+Hochspannungsleitungen (mit Masten und Leiterseilen), Seilbahnen, Windräder, Sendemasten, Türme und Schornsteine
+werden aus OpenStreetMap geladen und als eigene Modelle gezeichnet – die 3D-Aufnahmen zeigen Seile nicht. Sie sind
+echte Hindernisse mit Warnung im Cockpit und stehen auf Lage- und Minikarte.
+
 Die Google-Daten kommen wie bei IP2TGT über **Cesium ion** (eingebauter Token, kein eigener Google-Schlüssel nötig;
 Krankenhäuser, Orte und Flugplätze über die freie Overpass-API von OpenStreetMap). In den Einstellungen kann optional
 ein eigener Cesium-ion-Token oder Google-Maps-Schlüssel (Map Tiles API) eingetragen werden – beides bleibt nur lokal
