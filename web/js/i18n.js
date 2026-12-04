@@ -34,7 +34,7 @@ const EN = {
   'Gäste-WLANs mit „Client-Isolation“ verhindern die Verbindung.': 'Guest Wi-Fi networks with “client isolation” prevent the connection.',
   'ZURÜCK': 'BACK', 'BESATZUNG': 'CREW', 'SCHLIESSEN': 'CLOSE', 'JA, BEENDEN': 'YES, QUIT', 'ABBRECHEN': 'CANCEL',
   'VERBINDUNG GETRENNT': 'CONNECTION LOST', 'Die Verbindung zum Host wurde unterbrochen.': 'The connection to the host was lost.',
-  'ZUM HAUPTMENÜ': 'TO MAIN MENU', 'Karte schließen: M / Ⓧ / Antippen': 'Close map: M / Ⓧ / tap',
+  'ZUM HAUPTMENÜ': 'TO MAIN MENU', 'Karte schließen: M / Ⓧ / Antippen': 'Close map: M / Ⓧ / tap', 'Zoom: Mausrad, + / − bzw. L / R, zwei Finger · Verschieben: ziehen · Schließen: M / Ⓧ / Antippen': 'Zoom: mouse wheel, + / − or L / R, two fingers · Pan: drag · Close: M / Ⓧ / tap', 'Zentrieren': 'Centre',
   'Tastatur / Maus': 'Keyboard / mouse', 'Switch-Controller': 'Switch controller', 'Touch': 'Touch',
   'Maus ↑ / ↓ · W / S': 'Mouse ↑ / ↓ · W / S',
   'Vorwärts / rückwärts (Nase senken = beschleunigen). Erst ins Bild klicken.': 'Forward / backward (nose down = accelerate). Click into the view first.',

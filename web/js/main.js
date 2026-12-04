@@ -919,7 +919,7 @@ class Game {
     on('brief-accept', () => this.missions.accept());
     on('btn-respawn', () => { if (this.seat === 'foot') this.respawnSoldier(); else this.requestRespawn(); });
     on('btn-update', () => PF.appCheckUpdate());
-    on('fullmap', () => this.hud.toggleMap(false));
+    on('fullmap', () => { if (!this.hud.mapDragged) this.hud.toggleMap(false); this.hud.mapDragged = false; });
     on('btn-host', () => { this.infantry = false; this.startHost(); });
     // Mehrspieler als Infanterie: Spezialkräfte-Einsätze, alle starten zu Fuß in der FOB
     on('btn-host-foot', () => {
@@ -1636,6 +1636,11 @@ class Game {
         if (a === 'pause' && this.state === 'paused') { this.pause(false); continue; }
         if (a === 'crew' && this.hud.crewOpen) { this.hud.toggleCrew(false); continue; }
         if (this.state !== 'playing') continue;
+      }
+      // Lagekarte offen: Zoom mit +/− (Tastatur) bzw. L/R (Controller) statt Kamera/Sitzwechsel
+      if (this.hud.mapOpen && ['cam-in', 'cam-out', 'seat-prev', 'seat-next', 'pad-r', 'wprev', 'wnext'].includes(a)) {
+        this.hud.mapZoom(['cam-in', 'seat-next', 'pad-r', 'wnext'].includes(a) ? 1 : -1);
+        continue;
       }
       if (this.seat === 'foot') {
         const S = this.soldier;

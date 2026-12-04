@@ -910,6 +910,44 @@ export class World {
     return c;
   }
 
+  // Kartenausschnitt in höherer Auflösung (Zoom der Lagekarte)
+  renderRegion(x0, z0, span, size) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const N = this.N, d = Math.max(2, Math.min(12, span / size * 2));
+    for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+      const x = x0 + ((px + 0.5) / size) * span, z = z0 + ((py + 0.5) / size) * span;
+      // Farben bilinear zwischen den Gitterpunkten (sonst Klötzchen beim Hineinzoomen)
+      const fx = clamp((x + HALF) / CELL, 0, GRID), fz = clamp((z + HALF) / CELL, 0, GRID);
+      const ix = Math.min(GRID - 1, Math.floor(fx)), iz = Math.min(GRID - 1, Math.floor(fz)), tx = fx - ix, tz = fz - iz;
+      const i00 = (iz * N + ix) * 3, i10 = i00 + 3, i01 = i00 + N * 3, i11 = i01 + 3, C = this.colors;
+      const bl = (o) => (C[i00 + o] * (1 - tx) + C[i10 + o] * tx) * (1 - tz) + (C[i01 + o] * (1 - tx) + C[i11 + o] * tx) * tz;
+      const h = this.height(x, z);
+      let r, g, b;
+      if (h < 0) { r = 0.36; g = 0.42; b = 0.40; }
+      else {
+        r = bl(0); g = bl(1); b = bl(2);
+        const shade = clamp(1 + (this.height(x - d, z - d) - this.height(x + d, z + d)) * 0.36 / d, 0.6, 1.4);
+        r *= shade; g *= shade; b *= shade;
+      }
+      const o = (py * size + px) * 4;
+      img.data[o] = clamp(r * 1.3, 0, 1) * 255; img.data[o + 1] = clamp(g * 1.3, 0, 1) * 255; img.data[o + 2] = clamp(b * 1.3, 0, 1) * 255; img.data[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    // Ortschaften: Häuser als Punkte
+    const k = size / span;
+    ctx.fillStyle = 'rgba(120,80,40,0.9)';
+    for (const v of this.villages) {
+      const vx = (v.x - x0) * k, vz = (v.z - z0) * k;
+      if (vx < -40 || vz < -40 || vx > size + 40 || vz > size + 40) continue;
+      for (const hs of v.houses || []) { const hx = (hs.x - x0) * k, hz = (hs.z - z0) * k; ctx.fillRect(hx - 1.5, hz - 1.5, 3, 3); }
+      if (!v.houses || !v.houses.length) { ctx.beginPath(); ctx.arc(vx, vz, 3, 0, 7); ctx.fill(); }
+    }
+    return c;
+  }
+
   gridRef(x, z) {
     const col = 'ABCDEF'[clamp(Math.floor((x + HALF) / 1000), 0, 5)];
     const row = clamp(Math.floor((z + HALF) / 1000), 0, 5) + 1;

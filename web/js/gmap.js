@@ -233,6 +233,16 @@ async function directGoogle2D(opts) {
   return { url: `https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${encodeURIComponent(j.session)}&key=${encodeURIComponent(key)}`, size: j.tileWidth || 256 };
 }
 const google2D = (opts) => (googleKey() ? directGoogle2D(opts) : ionGoogle2D(opts));
+const SAT = { mapType: 'satellite', overlay: false }, LABELS = { mapType: 'satellite', overlay: true, layerTypes: ['layerRoadmap'] };
+const ESRI = [
+  { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', size: 256 },
+  { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', size: 256 },
+];
+// Kachelquellen für die Lagekarte im Spiel: Google-Luftbild + Beschriftung (Rückfall: Esri)
+let tileSrc = null;
+export function mapTileSources() {
+  return tileSrc || (tileSrc = Promise.all([google2D(SAT), google2D(LABELS)]).catch(() => ESRI));
+}
 
 // ------------------------------------------------------------------ Kartenauswahl (Overlay)
 let L = null;
@@ -400,7 +410,7 @@ export class MapPicker {
     map.attributionControl.setPrefix(false);
     // Hybridkarte: Google-Luftbild + Google-Beschriftung (Rückfall: Esri)
     try {
-      const [sat, lab] = await Promise.all([google2D({ mapType: 'satellite', overlay: false }), google2D({ mapType: 'satellite', overlay: true, layerTypes: ['layerRoadmap'] })]);
+      const [sat, lab] = await Promise.all([google2D(SAT), google2D(LABELS)]);
       const o = { maxZoom: 21, maxNativeZoom: 20, tileSize: sat.size, zoomOffset: sat.size === 512 ? -1 : 0 };
       Lf.tileLayer(sat.url, { ...o, attribution: 'Kartendaten © Google' }).addTo(map);
       Lf.tileLayer(lab.url, { ...o, tileSize: lab.size, zoomOffset: lab.size === 512 ? -1 : 0 }).addTo(map);

@@ -154,6 +154,8 @@ body:not(.touch):not(.pad) .small-hint .kb, body.pad .small-hint .gp, body.touch
 .howto { font-size: 14px; line-height: 1.45; padding-left: 18px; margin: 4px 0; }
 .note { font-size: 13px; opacity: 0.85; }
 #fullmap canvas { border: 2px solid var(--sand); max-width: 92vw; max-height: 86vh; }
+#fullmap .map-zoom { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 2; }
+#fullmap .map-zoom button { width: 48px; height: 48px; padding: 0; font-size: 26px; line-height: 1; border-radius: 8px; }
 #crash-cause { font-size: 20px; color: var(--red); font-weight: bold; }
 .overlay h1 { margin: 0; letter-spacing: 6px; color: var(--sand); font-size: clamp(30px, 6vw, 56px); }
 

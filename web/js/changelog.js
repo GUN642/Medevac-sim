@@ -13,6 +13,7 @@ export const CHANGELOG = [
       'MEDEVAC-Flüge enden an echten Krankenhäusern, wenn vorhanden auf deren Hubschrauberlandeplatz – etwa von Laupheim ins Bundeswehrkrankenhaus Ulm.',
       'Gebäude und Bäume der 3D-Aufnahmen sind echte Hindernisse. Landezonen sucht das Spiel selbst auf freien Flächen in der Umgebung.',
       'Ortswahl auch mit Controller oder TV-Fernbedienung: Fadenkreuz mit dem linken Stick bzw. Steuerkreuz, Ⓐ wählt, L/R zoomt, ＋ lädt das Einsatzgebiet.',
+      'Die Lagekarte im Spiel (M / Ⓧ) ist auf allen Karten zoombar: Mausrad, + / −, L / R am Controller, zwei Finger oder die Knöpfe am Rand; verschieben durch Ziehen, ⌖ zentriert wieder auf den Hubschrauber. Auf der Google-3D-Karte mit echtem Luftbild und Krankenhäusern.',
     ],
     en: [
       'New map “Google 3D – choose any location”: tap a place on a hybrid map and fly missions there in Google’s photorealistic 3D imagery – with the H145M, CH-53GS or CH-47.',
@@ -20,6 +21,7 @@ export const CHANGELOG = [
       'MEDEVAC flights end at real hospitals, on their helipad where one exists – e.g. from Laupheim to the Bundeswehr hospital in Ulm.',
       'Buildings and trees in the 3D imagery are real obstacles. The game finds landing zones on open ground in the area by itself.',
       'Location picker works with a controller or TV remote too: crosshair on the left stick or D-pad, Ⓐ selects, L/R zooms, ＋ loads the area.',
+      'The in-game map (M / Ⓧ) can now be zoomed on every map: mouse wheel, + / −, L / R on the controller, pinch or the side buttons; drag to pan, ⌖ re-centres on the helicopter. On the Google 3D map with real aerial imagery and hospitals.',
     ],
   },
   {

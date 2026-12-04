@@ -13,7 +13,7 @@ import { T } from './theme.js';
 import * as M from './models.js';
 import * as A from './afgModels.js';
 import { dist2, clamp } from './util.js';
-import { enuFrame, ionToken, googleKey, ION_ASSET_3D, fmtLatLon } from './gmap.js';
+import { enuFrame, ionToken, googleKey, ION_ASSET_3D, fmtLatLon, mapTileSources } from './gmap.js';
 
 let CFG = null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -84,6 +84,11 @@ export class GoogleWorld extends World {
     return c;
   }
   gridRef(x, z) { const p = this.geo.toLatLon(x, z); return fmtLatLon(p.lat, p.lon); }
+  // Luftbildkacheln für die zoombare Lagekarte (null, solange noch nicht bekannt)
+  mapTiles() {
+    if (this.mt === undefined) { this.mt = null; if (!CFG.testUrl) mapTileSources().then((v) => { this.mt = v; }); }
+    return this.mt;
+  }
   makeParked(type, x, z, r) {
     const g = super.makeParked(type, x, z, r);
     g.position.y = this.padY(x, z, 6) + (g.position.y - this.fob.y);

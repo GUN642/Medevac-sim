@@ -108,7 +108,154 @@ export class HUD {
   toggleMap(force) {
     this.mapOpen = force ?? !this.mapOpen;
     this.el.fullmap.classList.toggle('hidden', !this.mapOpen);
-    if (this.mapOpen) this.drawFullMap();
+    if (this.mapOpen) {
+      this.setupMapInput();
+      this.mapView.follow = true;   // beim Öffnen auf den eigenen Hubschrauber zentrieren (Zoomstufe bleibt)
+      if (this.mapView.z > 1 && this.game.input.unlockPointer) this.game.input.unlockPointer();
+      this.drawFullMap();
+    }
+  }
+
+  // ------------------------------------------------------------ Lagekarte: Zoom und Verschieben
+  get mapView() { return this._mv || (this._mv = { z: 1, cx: 0, cz: 0, follow: true }); }
+  mapMaxZoom() { let z = 1; while (WORLD_SIZE / (z * 2) >= 350 && z < 256) z *= 2; return z; }
+  // sichtbarer Ausschnitt: Mitte und Kantenlänge in Metern
+  mapRect() {
+    const v = this.mapView, span = WORLD_SIZE / v.z, h = this.game.viewer();
+    if (v.follow) { v.cx = h.pos.x; v.cz = h.pos.z; }
+    const lim = HALF - span / 2;
+    v.cx = clamp(v.cx, -lim, lim); v.cz = clamp(v.cz, -lim, lim);
+    return { x0: v.cx - span / 2, z0: v.cz - span / 2, span };
+  }
+  mapZoom(d, ax, ay) {
+    const v = this.mapView, cv = this.el['fullmap-canvas'];
+    const nz = clamp(d > 0 ? v.z * 2 : v.z / 2, 1, this.mapMaxZoom());
+    if (nz === v.z) return;
+    const r = this.mapRect();
+    // Punkt unter Maus/Fingern bleibt stehen
+    if (ax != null && cv.width) {
+      const wx = r.x0 + (ax / cv.width) * r.span, wz = r.z0 + (ay / cv.height) * r.span;
+      const ns = WORLD_SIZE / nz;
+      v.cx = wx - (ax / cv.width - 0.5) * ns; v.cz = wz - (ay / cv.height - 0.5) * ns;
+      v.follow = false;
+    }
+    v.z = nz;
+    if (nz === 1) v.follow = true;
+    this.drawFullMap();
+  }
+  setupMapInput() {
+    if (this.mapInputOk) return;
+    this.mapInputOk = true;
+    const cv = this.el['fullmap-canvas'], fm = this.el.fullmap;
+    const local = (cx, cy) => { const b = cv.getBoundingClientRect(); return [((cx - b.left) / b.width) * cv.width, ((cy - b.top) / b.height) * cv.height]; };
+    fm.addEventListener('wheel', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const [x, y] = local(e.clientX, e.clientY);
+      this.mapZoom(e.deltaY < 0 ? 1 : -1, x, y);
+    }, { passive: false });
+    // Ziehen (Maus/Finger) verschiebt, zwei Finger zoomen
+    const pts = new Map();
+    let pinch0 = 0;
+    const panBy = (dx, dy) => {
+      const v = this.mapView, b = cv.getBoundingClientRect(), r = this.mapRect();
+      v.follow = false;
+      v.cx -= (dx / b.width) * r.span; v.cz -= (dy / b.height) * r.span;
+      this.drawFullMap();
+    };
+    cv.addEventListener('pointerdown', (e) => {
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+      this.mapDragged = false;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const p = pts.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (Math.hypot(p.x - p.sx, p.y - p.sy) > 6) this.mapDragged = true;
+      if (pts.size === 1 && this.mapDragged && this.mapView.z > 1) panBy(dx, dy);
+      else if (pts.size === 2) {
+        const [a, b] = [...pts.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch0 && (d / pinch0 > 1.35 || d / pinch0 < 0.74)) {
+          const [x, y] = local((a.x + b.x) / 2, (a.y + b.y) / 2);
+          this.mapZoom(d > pinch0 ? 1 : -1, x, y);
+          pinch0 = d;
+        }
+      }
+    });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.style.touchAction = 'none';
+    // Knöpfe
+    const bar = document.createElement('div');
+    bar.className = 'map-zoom';
+    bar.innerHTML = '<button data-z="1">＋</button><button data-z="-1">−</button><button data-z="0" title="Zentrieren">⌖</button>';
+    bar.addEventListener('click', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      const b = e.target.closest('button');
+      if (!b) return;
+      const d = +b.dataset.z;
+      if (d) this.mapZoom(d); else { this.mapView.follow = true; this.drawFullMap(); }
+    });
+    fm.appendChild(bar);
+  }
+
+  // Hochauflösende Kartenkacheln für die eigenen (berechneten) Karten
+  regionTile(w, L, i, j) {
+    const k = `${L}:${i}:${j}`;
+    const c = this.rtCache || (this.rtCache = new Map());
+    if (c.has(k)) { const v = c.get(k); c.delete(k); c.set(k, v); return v; }
+    if (this.rtBudget <= 0 || !w.renderRegion) return null;
+    this.rtBudget--;
+    const ts = WORLD_SIZE / (L * 2);
+    const v = w.renderRegion(-HALF + i * ts, -HALF + j * ts, ts, 256);
+    c.set(k, v);
+    if (c.size > 80) c.delete(c.keys().next().value);
+    return v;
+  }
+
+  // Luftbildkacheln (Google 2D bzw. Ersatz) für die Google-3D-Karte
+  webTile(url) {
+    const c = this.wtCache || (this.wtCache = new Map());
+    let t = c.get(url);
+    if (t) { c.delete(url); c.set(url, t); return t.ok ? t.img : null; }
+    if ((this.wtLoading || 0) >= 8) return null;
+    t = { img: new Image(), ok: false };
+    this.wtLoading = (this.wtLoading || 0) + 1;
+    t.img.onload = () => { t.ok = true; this.wtLoading--; this.wtErr = 0; };
+    t.img.onerror = () => { this.wtLoading--; this.wtErr = (this.wtErr || 0) + 1; setTimeout(() => c.get(url) === t && c.delete(url), 20000); };
+    t.img.src = url;
+    c.set(url, t);
+    if (c.size > 300) c.delete(c.keys().next().value);
+    return null;
+  }
+  drawWebTiles(c, w, r, size) {
+    const src = w.mapTiles && w.mapTiles();
+    if (!src) return;
+    const geo = w.geo, D = Math.PI / 180;
+    const p0 = geo.toLatLon(r.x0, r.z0), p1 = geo.toLatLon(r.x0 + r.span, r.z0 + r.span);
+    const lat = (p0.lat + p1.lat) / 2;
+    for (const layer of src) {
+      const mpp = r.span / size;
+      const z = clamp(Math.round(Math.log2((156543.03 * Math.cos(lat * D) * (256 / layer.size)) / mpp)), 3, 19);
+      const n = 2 ** z;
+      const tx = (lon) => ((lon + 180) / 360) * n;
+      const ty = (la) => ((1 - Math.log(Math.tan(la * D) + 1 / Math.cos(la * D)) / Math.PI) / 2) * n;
+      const lon2 = (x) => (x / n) * 360 - 180;
+      const lat2 = (y) => Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) / D;
+      const xa = Math.floor(tx(p0.lon)), xb = Math.floor(tx(p1.lon)), ya = Math.floor(ty(p0.lat)), yb = Math.floor(ty(p1.lat));
+      if ((xb - xa + 1) * (yb - ya + 1) > 64) continue;
+      const toS = (la, lo) => { const g = geo.toGame(la, lo, 0); return [((g.x - r.x0) / r.span) * size, ((g.z - r.z0) / r.span) * size]; };
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) {
+        const img = this.webTile(layer.url.replace('{z}', z).replace('{x}', ((x % n) + n) % n).replace('{y}', y));
+        if (!img) continue;
+        const [ax, ay] = toS(lat2(y), lon2(x)), [bx, by] = toS(lat2(y + 1), lon2(x + 1));
+        c.drawImage(img, Math.floor(ax), Math.floor(ay), Math.ceil(bx - ax) + 1, Math.ceil(by - ay) + 1);
+      }
+    }
   }
 
   // ------------------------------------------------------------ Update
@@ -314,39 +461,94 @@ export class HUD {
     const size = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.86);
     if (cv.width !== size) { cv.width = cv.height = size; }
     const c = cv.getContext('2d');
-    c.drawImage(w.mapCanvas, 0, 0, size, size);
-    const toS = (x, z) => [((x + HALF) / WORLD_SIZE) * size, ((z + HALF) / WORLD_SIZE) * size];
-    c.strokeStyle = 'rgba(0,0,0,0.35)';
-    c.fillStyle = 'rgba(0,0,0,0.6)';
-    c.font = `bold ${Math.round(size / 40)}px Arial`;
-    for (let i = 0; i <= 6; i++) {
-      const p = (i / 6) * size;
-      c.beginPath(); c.moveTo(p, 0); c.lineTo(p, size); c.stroke();
-      c.beginPath(); c.moveTo(0, p); c.lineTo(size, p); c.stroke();
-      if (i < 6) { c.fillText('ABCDEF'[i], p + 4, size / 30); c.fillText(String(i + 1), 4, p + size / 12); }
+    const r = this.mapRect(), zoom = this.mapView.z;
+    const k = size / r.span;   // Pixel je Meter
+    const toS = (x, z) => [(x - r.x0) * k, (z - r.z0) * k];
+    // Grundkarte (gestreckt) als Unterlage
+    const mc = w.mapCanvas, ms = mc.width / WORLD_SIZE;
+    c.fillStyle = '#24381a'; c.fillRect(0, 0, size, size);
+    c.imageSmoothingEnabled = true;
+    c.drawImage(mc, (r.x0 + HALF) * ms, (r.z0 + HALF) * ms, r.span * ms, r.span * ms, 0, 0, size, size);
+    if (w.real) this.drawWebTiles(c, w, r, size);
+    else if (zoom > 1) {
+      // feinere Kacheln nachrechnen (höchstens zwei pro Bild, damit nichts ruckelt)
+      this.rtBudget = 2;
+      const ts = WORLD_SIZE / (zoom * 2);
+      const i0 = Math.floor((r.x0 + HALF) / ts), i1 = Math.floor((r.x0 + r.span + HALF - 1e-6) / ts);
+      const j0 = Math.floor((r.z0 + HALF) / ts), j1 = Math.floor((r.z0 + r.span + HALF - 1e-6) / ts);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const t = this.regionTile(w, zoom, i, j);
+        if (!t) continue;
+        const [x, y] = toS(-HALF + i * ts, -HALF + j * ts);
+        c.drawImage(t, Math.floor(x), Math.floor(y), Math.ceil(ts * k) + 1, Math.ceil(ts * k) + 1);
+      }
     }
-    c.font = `${Math.round(size / 55)}px Arial`;
+    // Planquadrate (nur eigene Karten: 1 km)
+    if (!w.real) {
+      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
+      c.fillStyle = 'rgba(0,0,0,0.6)';
+      c.font = `bold ${Math.round(size / 40)}px Arial`;
+      for (let i = 0; i <= 6; i++) {
+        const [px, py] = toS(-HALF + i * 1000, -HALF + i * 1000);
+        if (px >= -1 && px <= size + 1) { c.beginPath(); c.moveTo(px, 0); c.lineTo(px, size); c.stroke(); }
+        if (py >= -1 && py <= size + 1) { c.beginPath(); c.moveTo(0, py); c.lineTo(size, py); c.stroke(); }
+        if (i < 6) {
+          const [lx] = toS(-HALF + (i + 0.5) * 1000, 0), [, ly] = toS(0, -HALF + (i + 0.5) * 1000);
+          if (lx > 0 && lx < size) c.fillText('ABCDEF'[i], lx - size / 80, size / 30);
+          if (ly > 0 && ly < size) c.fillText(String(i + 1), 4, ly + size / 80);
+        }
+      }
+    }
+    const fs = Math.round(size / 55);
+    c.font = `${fs}px Arial`;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)';
+    const label = (t, x, y, col) => { c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
     for (const s of w.sites) {
       const [x, y] = toS(s.x, s.z);
-      c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.stroke();
-      c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillText(s.name, x + 6, y + 4);
+      if (x < -50 || x > size + 50 || y < -20 || y > size + 20) continue;
+      c.lineWidth = 1.5; c.strokeStyle = '#fff'; c.beginPath(); c.arc(x, y, 4, 0, 7); c.stroke();
+      c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)';
+      label(s.name, x + 6, y + 4, 'rgba(255,255,255,0.92)');
     }
-    for (const v of w.villages) { const [x, y] = toS(v.x, v.z); c.fillStyle = 'rgba(60,30,10,0.8)'; c.fillText(v.name, x + 5, y - 4); }
+    if (!w.real) for (const v of w.villages) { const [x, y] = toS(v.x, v.z); c.fillStyle = 'rgba(60,30,10,0.8)'; c.fillText(v.name, x + 5, y - 4); }
+    // Krankenhäuser (Google 3D): rote Kreuze über dem Luftbild
+    if (w.real) for (const hs of w.hospitals || []) {
+      const [x, y] = toS(hs.x, hs.z);
+      if (x < -60 || x > size + 60 || y < -20 || y > size + 20) continue;
+      c.fillStyle = '#fff'; c.fillRect(x - 7, y - 7, 14, 14);
+      c.fillStyle = '#d22'; c.fillRect(x - 6, y - 2, 12, 4); c.fillRect(x - 2, y - 6, 4, 12);
+      c.font = `bold ${fs}px Arial`; label(hs.name, x + 10, y + 4, '#fff'); c.font = `${fs}px Arial`;
+    }
     const [fx, fy] = toS(w.fob.x, w.fob.z);
     c.fillStyle = '#5fb4ff'; c.fillRect(fx - 7, fy - 7, 14, 14);
-    c.fillStyle = '#fff'; c.font = `bold ${Math.round(size / 45)}px Arial`; c.fillText(w.fob.name, fx + 10, fy + 5);
+    c.font = `bold ${Math.round(size / 45)}px Arial`; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)';
+    label(w.fob.name, fx + 10, fy + 5, '#fff');
     const wp = g.missions.waypoint();
     if (wp) {
       const [x, y] = toS(wp.x, wp.z);
       c.strokeStyle = '#ffd257'; c.lineWidth = 3;
-      c.beginPath(); c.arc(x, y, Math.max(8, (wp.radius / WORLD_SIZE) * size), 0, 7); c.stroke();
+      c.beginPath(); c.arc(clamp(x, 8, size - 8), clamp(y, 8, size - 8), Math.max(8, wp.radius * k), 0, 7); c.stroke();
       c.lineWidth = 1;
     }
+    // andere Hubschrauber
+    for (const o of g.helis) {
+      if (o === g.heli && g.seat !== 'foot') continue;
+      const [ox, oy] = toS(o.pos.x, o.pos.z);
+      c.fillStyle = '#8fe0ff'; c.beginPath(); c.arc(clamp(ox, 6, size - 6), clamp(oy, 6, size - 6), 6, 0, 7); c.fill();
+    }
     const [hx, hy] = toS(h.pos.x, h.pos.z);
-    c.save(); c.translate(hx, hy); c.rotate((headingFromYaw(h.yaw) * Math.PI) / 180);
-    c.fillStyle = '#fff'; c.strokeStyle = '#000';
+    c.save(); c.translate(clamp(hx, 10, size - 10), clamp(hy, 10, size - 10)); c.rotate((headingFromYaw(h.yaw) * Math.PI) / 180);
+    c.fillStyle = '#fff'; c.strokeStyle = '#000'; c.lineWidth = 1;
     c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.closePath(); c.fill(); c.stroke();
     c.restore();
+    // Maßstab und Zoomstufe
+    const want = r.span / 5;
+    const nice = [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000].find((m) => m >= want * 0.6) || 50000;
+    const bl = nice * k, by = size - 14;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(8, by - 18, bl + 120, 26);
+    c.fillStyle = '#fff'; c.fillRect(14, by - 2, bl, 4);
+    c.font = `bold ${Math.max(11, fs)}px Arial`;
+    c.fillText((nice >= 1000 ? nice / 1000 + ' km' : nice + ' m') + (zoom > 1 ? `  ×${zoom}` : ''), 14 + bl + 6, by + 3);
   }
 
   // ------------------------------------------------------------ Besatzung
