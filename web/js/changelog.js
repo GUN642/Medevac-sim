@@ -6,6 +6,21 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-04', date: '04.12.2026',
+    de: [
+      'Neue Karte „Google 3D – Ort frei wählbar“: Auf einer Hybridkarte einen Ort antippen und dort in den fotorealistischen Google-3D-Aufnahmen Einsätze fliegen – mit H145M, CH-53GS oder CH-47.',
+      'Militärflugplätze sind auf der Karte markiert und als Startbasis wählbar (z. B. Heeresflugplatz Laupheim). Liegt beim angetippten Ort ein Flugplatz in der Nähe, startet man von dort.',
+      'MEDEVAC-Flüge enden an echten Krankenhäusern, wenn vorhanden auf deren Hubschrauberlandeplatz – etwa von Laupheim ins Bundeswehrkrankenhaus Ulm.',
+      'Gebäude und Bäume der 3D-Aufnahmen sind echte Hindernisse. Landezonen sucht das Spiel selbst auf freien Flächen in der Umgebung.',
+    ],
+    en: [
+      'New map “Google 3D – choose any location”: tap a place on a hybrid map and fly missions there in Google’s photorealistic 3D imagery – with the H145M, CH-53GS or CH-47.',
+      'Military airfields are marked on the map and can be chosen as home base (e.g. Laupheim Army Airfield). If you tap a place with an airfield nearby, you start from there.',
+      'MEDEVAC flights end at real hospitals, on their helipad where one exists – e.g. from Laupheim to the Bundeswehr hospital in Ulm.',
+      'Buildings and trees in the 3D imagery are real obstacles. The game finds landing zones on open ground in the area by itself.',
+    ],
+  },
+  {
     id: '2026-12-03', date: '03.12.2026',
     de: [
       'Begehbare Gebäude: In Dörfern und neben manchen Landezonen stehen Häuser mit Tür, Fenstern und Kisten. Wände halten Kugeln auf und versperren dem Feind die Sicht – geduckt unter dem Fenster sind Sie gedeckt.',

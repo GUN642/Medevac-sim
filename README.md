@@ -39,6 +39,26 @@ Im Hauptmenü wählen Sie mit **KARTE** das Einsatzgebiet und mit **HUBSCHRAUBER
 | **Vietnam 1968** | Dschungel, Reisfelder, Fluss, Hütten-Dörfer, Vietcong/NVA | UH-1D (10 Plätze, M60) |
 | **Afghanistan 2010** | Staubige Hochwüste mit Wadis, Flussoase mit Feldern und Pappeln, Lehmgehöfte (Qalats) mit Moscheen, schroffe Berge im Nordwesten, Außenposten (COP/PB) mit HESCO-Wällen, Taliban | UH-60 Black Hawk (11 Plätze, M240H), CH-47 Chinook (33 Plätze, M134-Miniguns, Tandemrotor), CH-53GS (36 Plätze, schwere M3M-MGs links, rechts und als Heckschütze auf der Rampe) |
 
+#### Google 3D – Einsatzort frei wählbar
+
+Die Karte **Google 3D – Ort frei wählbar** öffnet eine Hybridkarte (Google-Luftbild mit Beschriftung). Die
+Militärflugplätze sind mit ✈ markiert (grün: Heeresflieger/Hubschrauber, blau: übrige; außerhalb der festen Liste
+werden Militärflugplätze aus OpenStreetMap nachgeladen). Einen Flugplatz antippen = Startbasis; alternativ einen
+beliebigen Ort antippen oder suchen – liegt ein Flugplatz bis 12 km entfernt, startet man von dort. Dazu die Lage
+wählen: **Gefechtseinsatz** (Feindkontakt wie in der Ukraine) oder **Friedensbetrieb** (Rettung, Transport).
+
+Geflogen wird in den fotorealistischen **Google-3D-Aufnahmen** mit H145M, CH-53GS oder CH-47. Gebäude und Bäume sind
+echte Hindernisse (Anflug in eine Wand = Absturz). Der Stützpunkt mit Pads, Lazarett und Tankwagen wird automatisch
+auf ebene Flächen des Flugplatzes gesetzt, Landezonen sucht das Spiel selbst auf freien Feldern im Umkreis (benannt
+nach dem nächsten Ort). **MEDEVAC-, CSAR- und Suchflüge enden an echten Krankenhäusern** aus OpenStreetMap – wenn
+vorhanden auf deren Hubschrauberlandeplatz (z. B. Heeresflugplatz Laupheim → Bundeswehrkrankenhaus Ulm).
+
+Die Google-Daten kommen wie bei IP2TGT über **Cesium ion** (eingebauter Token, kein eigener Google-Schlüssel nötig;
+Krankenhäuser, Orte und Flugplätze über die freie Overpass-API von OpenStreetMap). In den Einstellungen kann optional
+ein eigener Cesium-ion-Token oder Google-Maps-Schlüssel (Map Tiles API) eingetragen werden – beides bleibt nur lokal
+im Gerät. Im Mehrspieler übernehmen Gäste automatisch den Ort des Hosts. Hinweis: Ist der Token im ion-Konto auf
+bestimmte Adressen beschränkt, muss die Adresse dieses Spiels (GitHub Pages bzw. die Android-App) dort erlaubt sein.
+
 Die Maschinen fliegen sich unterschiedlich: Der Black Hawk ist wendig und steigt schnell, Chinook und CH-53GS sind
 träge, nehmen aber eine ganze Kompanie mit (Ein- und Ausstieg über die Heckrampe). In Afghanistan nervt die Wüste:
 Beim Schweben über Sand wirbelt der Rotor eine Staubwolke auf (**Brownout**, die Sicht wird trüb) und **Böen**
@@ -218,7 +238,8 @@ Netzwerkverbindungen aufbauen – zum Ausprobieren am PC das Spiel mit `?net=tes
 
 ## Technik
 
-- `web/` – das komplette Spiel (Three.js r169, lokal eingebunden, kein Build-Schritt nötig).
+- `web/` – das komplette Spiel (Three.js r169, lokal eingebunden, kein Build-Schritt nötig). Für Google 3D
+  zusätzlich `3d-tiles-renderer` 0.4.28 (als ein Modul gebündelt, `web/js/lib/tiles3d.js`), Draco-Decoder und Leaflet 1.9.4.
   Lokal starten: `cd web && python3 -m http.server 8000` → http://localhost:8000
 - `android/` – Android-Hülle (WebView, Vollbild, Querformat, Controller-Unterstützung) mit Update-Manager.
 - `.github/workflows/build-deploy.yml` – baut bei jedem Push die APK, erzeugt `version.json`

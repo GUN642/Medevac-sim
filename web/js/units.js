@@ -300,6 +300,7 @@ export class Units {
     const w = this.game.world;
     for (let i = 0; i < n; i++) {
       const v = rand.pick(w.villages.length ? w.villages : w.sites);
+      if (!v) return;
       this.spawnVehicles(v.x, v.z, 1, { rMin: 60, rMax: 200, roam: true });
     }
   }
@@ -499,6 +500,16 @@ export class Units {
     const g = this.game, w = g.world, M = g.missions;
     const m = M.current;
     const helis = g.helis;
+    // Google-3D-Karte: Höhen werden nachgeladen – stehende Figuren in Kameranähe auf den Boden setzen
+    if (w.real && (this.groundT = (this.groundT || 0) - dt) <= 0) {
+      this.groundT = 0.8;
+      const c = g.camera.position;
+      for (const list of [this.pax, this.friendlies, this.enemies]) for (const u of list) {
+        if (u.moving || u.heli || !u.obj || dist2(u.x, u.z, c.x, c.z) > 1500) continue;
+        const y = w.height(u.x, u.z);
+        if (Math.abs(y - u.y) > 0.25) { u.y = y; u.obj.position.y = y; }
+      }
+    }
 
     // Passagiere
     for (let i = this.pax.length - 1; i >= 0; i--) {

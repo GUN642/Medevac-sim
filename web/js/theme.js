@@ -242,6 +242,28 @@ export const THEMES = {
     sky: { top: 0x7f97b2, horizon: 0xcfd2c8, fog: 0xc8cbc1, fogDensity: 0.00052, hemiSky: 0xe0e4e2, hemiGround: 0x585a3a, hemi: 1.3, sun: 0xfff0d8, sunI: 2.3, clouds: 45 },
     dust: 1, gusts: 0.5,
   },
+  google3d: {
+    id: 'google3d', name: 'Google 3D – Ort frei wählbar', country: 'Deutschland', sub: 'GOOGLE 3D · FREIE ORTSWAHL', fobName: 'Flugplatz',
+    helis: ['h145', 'ch53', 'ch47'], real: true,
+    missionWeights: [['medevac', 34], ['transport', 9], ['csar', 7], ['insert', 6], ['exfil', 7], ['resupply', 7], ['recon', 5], ['vip', 4], ['sling', 8], ['auto', 2], ['search', 9]],
+    peaceWeights: [['medevac', 40], ['transport', 9], ['resupply', 8], ['vip', 5], ['sling', 10], ['search', 14], ['insert', 4], ['exfil', 4], ['recon', 3], ['auto', 3]],
+    enemyName: 'Feindkräfte', enemyFrom: 'Waldrand', enemyCover: 'Ortschaft', trees: 'Bäume', crashTrees: 'In die Bäume gestürzt!',
+    friend: () => (rand() < 0.7 ? 'bw' : 'isaf'), enemy: (heavy) => (heavy || rand() < 0.4 ? 'ru2' : 'ru'),
+    wounded: 'woundedA', crew: 'crewA', player: 'playerA', pilot: 'pilotA', sof: 'sof', vip: 'vipF',
+    sofUnits: ['KSK-Kommandotrupp 1', 'Fernspähtrupp Falke', 'Kampfschwimmer-Zug 2', 'Spezialpioniere Trupp 3'],
+    vips: [{ who: 'der Divisionskommandeur', why: 'Lagebesprechung' }, { who: 'die Verteidigungsministerin', why: 'Truppenbesuch' }, { who: 'der Landrat', why: 'Krisenstabssitzung' }],
+    units: [
+      'Jägerbataillon 292, 2. Kompanie', 'Panzergrenadierbataillon 122', 'Fallschirmjägerregiment 26, Zug Falke', 'Gebirgsjägerbataillon 231',
+      'Aufklärungsbataillon 7, Spähtrupp 3', 'Sanitätsregiment 3, Rettungsstation', 'Pionierbataillon 701', 'Feldjäger-Streife Süd',
+    ],
+    aircraft: [
+      { kind: 'ah64', name: 'Tiger', crew: 2, call: 'Gecko 2-1' },
+      { kind: 'f15', name: 'Eurofighter', crew: 1, call: 'Rambo 1-1' },
+      { kind: 'uh60w', name: 'NH90', crew: 4, call: 'MedEvac 3-2' },
+    ],
+    sky: { top: 0x7a9dc8, horizon: 0xcdd6dc, fog: 0xc6d0d8, fogDensity: 0.00004, hemiSky: 0xdfe7ee, hemiGround: 0x5a6048, hemi: 1.3, sun: 0xfff2dc, sunI: 2.3, clouds: 30 },
+    dust: 0.6, gusts: 0.5,
+  },
 };
 
 export const T = Object.assign({}, THEMES.vietnam);

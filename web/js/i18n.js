@@ -481,10 +481,33 @@ const EN = {
   'Gelandet – Schirm ab, sammeln!': 'Landed – chute off, regroup!',
   'Fallschirmsprung aus dem Hubschrauber über der Absprungzone, dann Fußmarsch': 'Parachute jump from the helicopter over the drop zone, then on foot',
   'Freifall – Schirm öffnet automatisch (Leertaste: sofort öffnen)': 'Free fall – canopy opens automatically (Space: open now)',
+  // Google 3D
+  'Google 3D – Ort frei wählbar': 'Google 3D – choose any location', 'GOOGLE 3D – EINSATZORT WÄHLEN': 'GOOGLE 3D – CHOOSE AREA OF OPERATIONS',
+  'Noch kein Ort gewählt': 'No location selected yet', 'Gewählter Ort': 'Selected location', 'Militärflugplatz': 'Military airfield',
+  '✈ Militärflugplatz antippen (Startbasis) oder einen beliebigen Ort. Einsätze finden im Umkreis statt, MEDEVAC-Flüge enden an echten Krankenhäusern.': '✈ Tap a military airfield (home base) or any location. Missions take place in the surrounding area, MEDEVAC flights end at real hospitals.',
+  'Vom nächsten Flugplatz starten (bis 12 km)': 'Start from the nearest airfield (up to 12 km)',
+  'Gefechtseinsatz (Feindkontakt)': 'Combat operation (enemy contact)', 'Friedensbetrieb (Rettung, Transport)': 'Peacetime operations (rescue, transport)',
+  'EINSATZGEBIET LADEN': 'LOAD AREA', 'SUCHEN': 'SEARCH', 'Ort suchen (z. B. Laupheim) oder Koordinaten 48.22, 9.91': 'Search a place (e.g. Laupheim) or coordinates 48.22, 9.91',
+  'Militärflugplatz (✈) wählen oder einen beliebigen Ort antippen.': 'Choose a military airfield (✈) or tap any location.',
+  'Suche …': 'Searching …', 'Nichts gefunden.': 'Nothing found.', 'Suche nicht erreichbar.': 'Search unavailable.',
+  'Google-Luftbild nicht erreichbar – Ersatzkarte (Esri). Die 3D-Ansicht braucht trotzdem Cesium ion.': 'Google imagery unavailable – fallback map (Esri). The 3D view still needs Cesium ion.',
+  'Suche Krankenhäuser und Flugplätze (OpenStreetMap) …': 'Searching hospitals and airfields (OpenStreetMap) …',
+  'OpenStreetMap nicht erreichbar – nutze Bundeswehrkrankenhäuser.': 'OpenStreetMap unavailable – using Bundeswehr hospitals.',
+  'Google 3D: eigener Cesium-ion-Token (optional)': 'Google 3D: own Cesium ion token (optional)', 'Google 3D: eigener Google-Maps-Schlüssel (optional, Map Tiles API)': 'Google 3D: own Google Maps key (optional, Map Tiles API)',
+  'leer = eingebauter Token': 'empty = built-in token', 'leer = über Cesium ion': 'empty = via Cesium ion',
+  'Lade Flugplatz (3D-Kacheln) …': 'Loading airfield (3D tiles) …', 'Lade Lagekarte …': 'Loading situation map …', 'Google 3D (Cesium ion)': 'Google 3D (Cesium ion)',
+  'Gegen ein Hindernis geprallt!': 'Hit an obstacle!', 'Feindkräfte': 'enemy forces', 'Waldrand': 'forest edge', 'Flugplatz': 'Airfield',
+  'Kartendaten © Google': 'Map data © Google', 'Luftbild © Esri': 'Imagery © Esri', 'der Divisionskommandeur': 'the division commander',
 };
 
 // Vorlagen mit Platzhaltern
 const EN_T = {
+  'Krankenhaus: {0} …': 'Hospital: {0} …', 'Erkunde Landezonen ({0}/4) …': 'Surveying landing zones ({0}/4) …',
+  'Google 3D nicht verfügbar ({0}). Zurück zur Standardkarte …': 'Google 3D unavailable ({0}). Returning to the standard map …',
+  'LZ {0} (bei {1})': 'LZ {0} (near {1})', 'Notaufnahme {0}: Schockraum ist bereit – wir übernehmen!': 'Emergency room {0}: trauma bay is ready – we’ll take over!',
+  '{0}: Danke, {1}! Ihr habt Leben gerettet.': '{0}: Thank you, {1}! You saved lives.', 'Ziel {0}: am Landeplatz landen': 'Destination {0}: land on the helipad',
+  '{0} – Hubschrauberlandeplatz ({1} ab Aufnahme)': '{0} – helipad ({1} from pickup)', 'Start: {0} · {1} Krankenhäuser · Kartengröße {2} km': 'Start: {0} · {1} hospitals · map size {2} km',
+  'Zuletzt: {0}': 'Last: {0}', 'Fehler: {0}': 'Error: {0}',
   '{0}: Abholung anfordern (Personnel Recovery)': '{0}: Call for pickup (personnel recovery)',
   'TRIEBWERKSBRAND – SOFORT LANDEN! {0} s': 'ENGINE FIRE – LAND NOW! {0} s',
   'GETRIEBE-CHIP – SOFORT LANDEN! {0} s': 'TRANSMISSION CHIP – LAND NOW! {0} s',

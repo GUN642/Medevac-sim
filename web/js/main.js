@@ -9,6 +9,8 @@ import { AfghanWorld } from './worldAfg.js';
 import { FloodWorld } from './worldFlood.js';
 import { MaliWorld } from './worldMali.js';
 import { NorwayWorld } from './worldNorway.js';
+import { GoogleWorld } from './worldGoogle.js';
+import { MapPicker, loadCfg, userIonToken, setUserIonToken, googleKey, setGoogleKey } from './gmap.js';
 import { VrView } from './vr.js';
 import { Voice } from './voice.js';
 import { Comms } from './comms.js';
@@ -35,7 +37,7 @@ import { Input } from './input.js';
 import { AudioSys } from './audio.js';
 import { Net, netTransport, isGameCode, COLORS } from './net.js';
 import { Soldier, WEAPONS, setWeaponSet } from './soldier.js';
-import { FUEL } from './config.js';
+import { FUEL, setWorldSize } from './config.js';
 import { clamp, damp, dist2, rand, wrapAngle } from './util.js';
 import * as PF from './platform.js';
 import { setLang, defaultLang } from './i18n.js';
@@ -105,8 +107,19 @@ class Game {
     if (!minimal) { weatherMaterial(vcMat, 'weatherA'); weatherMaterial(vcMatDouble, 'weatherB'); weatherMaterial(vcGrainMat, 'weatherC'); }
 
     // Einsatzgebiet (Karte) festlegen, bevor die Welt entsteht
-    const theme = themeOf(this.settings.map);
+    let theme = themeOf(this.settings.map);
+    // Google 3D: gewählter Ort (ohne Auswahl zurück auf die Standardkarte)
+    const g3d = theme === 'google3d' ? loadCfg() : null;
+    if (theme === 'google3d' && !g3d) theme = 'vietnam';
     setTheme(theme);
+    if (g3d) {
+      T.peaceful = g3d.mode === 'peace';
+      if (T.peaceful) T.missionWeights = T.peaceWeights;
+      T.fobName = g3d.startName || 'Flugplatz';
+      T.country = g3d.label || T.country;
+      T.sub = 'GOOGLE 3D · ' + String(g3d.label || '').toUpperCase();
+      setWorldSize(g3d.size || 40000);
+    }
     setWeaponSet(theme);
     document.body.dataset.theme = theme;
     document.body.classList.toggle('snow', !!T.snow);
@@ -114,7 +127,7 @@ class Game {
     this.scene = new THREE.Scene();
     this.fogDensity = sky.fogDensity * (minimal ? 1.6 : 1);
     this.scene.fog = new THREE.FogExp2(sky.fog, this.fogDensity);
-    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.05, 7000);
+    this.camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.05, T.real ? 60000 : 7000);
     this.scene.add(this.camera); // für die Waffe in der Ego-Perspektive
     this.hemi = new THREE.HemisphereLight(sky.hemiSky, sky.hemiGround, sky.hemi);
     this.scene.add(this.hemi);
@@ -136,17 +149,28 @@ class Game {
     }
 
     await this.step('Erzeuge Gelände …', 10);
-    this.world = T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
+    this.world = T.real ? new GoogleWorld(this.scene, wq, this.renderer, g3d) : T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
+    if (T.real) {
+      this.world.game = this;
+      try { await this.world.ready((t, p) => this.step(t, p)); } catch (e) {
+        console.warn('Google 3D', e);
+        $('load-text').textContent = `Google 3D nicht verfügbar (${e.message || e}). Zurück zur Standardkarte …`;
+        this.settings.map = 'vietnam';
+        PF.saveSettings(this.settings);
+        setTimeout(() => location.reload(), 4500);
+        return;
+      }
+    }
     this.world.bldg = new Buildings(this.scene, this.world);
     buildEnv(this.renderer, this.world.sky, T.sky.hemiGround);
     applyWaterEnv(this.world.water);
     // Grasbüschel im Nahbereich (nicht im Schnee, nicht bei niedriger Qualität)
-    if (q !== 'low' && !T.snow) {
+    if (q !== 'low' && !T.snow && !T.real) {
       const dry = T.id === 'afghanistan' || T.id === 'mali';
       this.grass = new GrassField(this.scene, this.world, { radius: q === 'high' ? 75 : 55, step: q === 'high' ? 1.7 : 2.1, density: dry ? 0.4 : 0.95, tint: dry ? [1.4, 1.3, 0.95] : [1.2, 1.4, 1.0] });
     }
     // Felsen und Büsche im Umkreis der Kamera
-    if (!minimal) {
+    if (!minimal && !T.real) {
       const COVER = { vietnam: [0.006, 0.5, [0.9, 1.0, 0.85]], afghanistan: [0.03, 0.12, [1.25, 1.05, 0.8]], mali: [0.02, 0.28, [1.35, 1.0, 0.7]], ukraine: [0.004, 0.18, [0.9, 1.0, 0.75]], flood: [0.004, 0.2, [0.85, 1.0, 0.75]], norway: [0.025, 0, [1, 1, 1]] }[T.id] || [0.01, 0.2, [1, 1, 1]];
       const rc = new THREE.Color(this.world.rockColor || 0x6e665a);
       this.cover = new GroundCover(this.scene, this.world, {
@@ -953,6 +977,9 @@ class Game {
       });
     };
     bind('set-quality', 'quality', String, () => { $('quality-note').classList.remove('hidden'); });
+    // Google 3D: optionale eigene Zugangsdaten – nur lokal im Gerät gespeichert, nie in den Einstellungen/im Netz
+    if ($('set-iontoken')) { $('set-iontoken').value = userIonToken(); $('set-iontoken').addEventListener('change', (e) => setUserIonToken(e.target.value)); }
+    if ($('set-gkey')) { $('set-gkey').value = googleKey(); $('set-gkey').addEventListener('change', (e) => setGoogleKey(e.target.value)); }
     bind('set-volume', 'volume', Number, (v) => this.audio.setVolume(v));
     bind('set-footview', 'footView', String);
     bind('set-aimassist', 'aimAssist', String);
@@ -1088,10 +1115,16 @@ class Game {
       const b = document.createElement('button');
       b.className = 'map-item' + (id === T.id ? ' primary on' : '');
       const helis = (th.helis || []).map((t) => (HELI_TYPES[t] ? HELI_TYPES[t].short : t)).join(' · ');
-      b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? '<span>Katastropheneinsatz</span> · ' : ''}<span></span></span>`;
+      const g3 = th.real ? loadCfg() : null;
+      b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? '<span>Katastropheneinsatz</span> · ' : ''}${g3 ? '<span class="g3-at"></span> · ' : ''}<span></span></span>`;
       b.querySelector('.map-name span').textContent = th.name;
       b.querySelector('.map-info span:last-child').textContent = helis;
-      b.addEventListener('click', (e) => { e.preventDefault(); if (id === T.id) this.closePanel('maps'); else this.switchMap(id); });
+      if (g3) b.querySelector('.g3-at').textContent = g3.startName;
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (th.real) { this.closePanel('maps'); (this.picker || (this.picker = new MapPicker(this))).open(); return; }
+        if (id === T.id) this.closePanel('maps'); else this.switchMap(id);
+      });
       box.appendChild(b);
     }
     this.openPanel('maps');
@@ -1944,6 +1977,11 @@ class Game {
     if (this.cover) this.cover.update(this.camera);
     this.updateWeather(dt);
     this.updateCamera(dt);
+    // Google 3D: großer Sichtbereich – Nahebene in der Außenansicht weiter weg (genauere Tiefe, kein Flimmern)
+    if (T.real) {
+      const v = this.viewer(), nr = v && this.camera.position.distanceTo(v.pos) > 6 ? 0.3 : 0.05;
+      if (this.camera.near !== nr) { this.camera.near = nr; this.camera.updateProjectionMatrix(); }
+    }
     this.vr.updateCamera(this.camera, this.seat);
     if (this.myPickup && (this.seat !== 'foot' || (this.helis.every((x) => !x.aiPickup) && !(this.time - (this.myPickup.manual ?? -1e9) < 300)))) this.myPickup = null;
     this.hud.update(dt, {

@@ -423,3 +423,24 @@ body:not(.cycle) .cycle-only { display: none !important; }
 #map-list .map-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 8px 12px; }
 #map-list .map-name { font-size: 16px; letter-spacing: 1px; }
 #map-list .map-info { font-size: 12px; font-weight: normal; opacity: 0.75; letter-spacing: 0; text-transform: none; }
+
+/* Google 3D: Ortswahl auf der Hybridkarte */
+#g3d-picker { padding: 0; gap: 0; justify-content: flex-end; background: #111; z-index: 40; }
+#g3d-map { position: absolute; inset: 0; z-index: 0; background: #1b2229; }
+#g3d-picker .g3d-top { position: absolute; top: 10px; left: 56px; right: 10px; display: flex; gap: 6px; z-index: 2; max-width: 560px; }
+#g3d-picker .g3d-top input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 6px; border: 1px solid #555; background: rgba(20, 24, 16, 0.92); color: #eee; font-size: 15px; }
+#g3d-picker .g3d-panel { position: relative; z-index: 2; width: min(560px, calc(100% - 20px)); margin: 0 10px 10px; padding: 10px 14px; background: rgba(14, 18, 10, 0.9); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+#g3d-picker .g3d-title { font-weight: bold; letter-spacing: 2px; color: var(--sand); }
+#g3d-sel { font-weight: bold; color: #ffd257; }
+#g3d-picker .g3d-hint, #g3d-status { font-size: 13px; opacity: 0.85; }
+#g3d-status:empty { display: none; }
+#g3d-picker select { margin-left: 6px; max-width: 100%; }
+#g3d-picker .row-buttons { justify-content: flex-end; }
+.g3d-af { display: flex; align-items: center; gap: 3px; }
+.g3d-af span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #1d3f73; border: 2px solid #fff; color: #fff; font-size: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
+.g3d-af.heli span { background: #2f6b2a; }
+.g3d-af b { white-space: nowrap; font: bold 11px Arial, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#g3d-attrib { position: fixed; left: 6px; bottom: 4px; z-index: 6; font: 11px Arial, sans-serif; color: rgba(255, 255, 255, 0.85); text-shadow: 0 0 3px #000; pointer-events: none; max-width: 70vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#g3d-picker .g3d-panel .row-buttons { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 8px; margin-top: 2px; }
+#g3d-picker .g3d-panel button { padding: 8px 14px; font-size: 14px; }
+@media (max-height: 520px) { #g3d-picker .g3d-hint { display: none; } #g3d-picker .g3d-panel { gap: 4px; padding: 8px 12px; } }

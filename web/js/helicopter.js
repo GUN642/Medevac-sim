@@ -250,7 +250,7 @@ export class Helicopter {
     if (this.engineOn) this.rpm = Math.min(1, this.rpm + dt * 0.3);
 
     if (this.engineOn) {
-      const burn = (FUEL.idleBurn + FUEL.thrustBurn * this.thrustFrac) * this.spec.burn + (this.leak ? this.leakRate || 0.5 : 0);
+      const burn = (FUEL.idleBurn + FUEL.thrustBurn * this.thrustFrac) * this.spec.burn * (T.real ? 0.45 : 1) + (this.leak ? this.leakRate || 0.5 : 0);
       this.fuel -= burn * dt;
       this.burnRate = burn;
       if (this.fuel <= 0) { this.fuel = 0; this.engineOn = false; this.failType = 'fuel'; this.events.push('flameout'); }
@@ -417,6 +417,8 @@ export class Helicopter {
     let clear = this.gearClearance(world);
     // Kein Hüpfen: steht die Maschine und hebt nicht ab, bleibt sie am Boden „kleben“
     if (this.grounded && clear > 0 && clear < 0.35 && this.vel.y < 1) { this.pos.y -= clear; clear = 0; }
+    // Google 3D: Gebäude und Bäume stecken im Höhenraster – ein plötzlicher Sprung nach oben ist eine Wand
+    if (T.real && clear < -2.2 && this.speed > 3) { this.crash('Gegen ein Hindernis geprallt!'); return; }
     if (clear <= 0) {
       if (!this.contact) {
         const vy = this.vel.y, h2 = this.speed;

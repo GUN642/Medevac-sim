@@ -13,6 +13,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { Soldier, WEAPONS } from './soldier.js';
 import { T } from './theme.js';
+import { loadCfg, saveCfg } from './gmap.js';
 
 function androidTransport() {
   const A = window.AndroidApp;
@@ -416,7 +417,7 @@ export class Net {
         const name = String(m.name || 'Spieler').slice(0, 16);
         this.players.set(p, { id: p, name });
         g.assignSeat(p);
-        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time, inf: g.infantry ? 1 : 0, pk: (g.world.parked || []).map((x) => x.userData.type) });
+        this.sendTo(p, { t: 'welcome', id: p, heli2: this.heli2, map: T.id, g3d: T.real ? g.world.cfg : null, types: g.helis.map((h) => h.type), night: g.nightSys.night, tod: g.cycle.active ? g.cycle.tod : null, c: g.crews, pl: [...this.players.values()], mission: g.missions.toNet(), time: g.time, inf: g.infantry ? 1 : 0, pk: (g.world.parked || []).map((x) => x.userData.type) });
         this.sendCrews();
         g.radio(`${name} ist dem Einsatz beigetreten.`, 'TOC');
         break;
@@ -490,6 +491,11 @@ export class Net {
       case '_leave': g.onNetLost(); break;
       case 'welcome':
         // anderes Einsatzgebiet: Karte wechseln, neu laden und automatisch wieder beitreten
+        // Google 3D: Ort des Hosts übernehmen
+        if (m.g3d) {
+          const c = loadCfg();
+          if (!c || c.lat !== m.g3d.lat || c.lon !== m.g3d.lon || c.size !== m.g3d.size || c.mode !== m.g3d.mode) { saveCfg(m.g3d); g.switchMap(m.map, this.joinTarget); return; }
+        }
         if (m.map && m.map !== T.id) { g.switchMap(m.map, this.joinTarget); return; }
         this.myId = m.id;
         this.heli2 = m.heli2;

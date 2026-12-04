@@ -1,6 +1,8 @@
 // Zentrale Spielkonstanten
-export const WORLD_SIZE = 6000;          // Kantenlänge der Karte in Metern
-export const HALF = WORLD_SIZE / 2;
+export let WORLD_SIZE = 6000;            // Kantenlänge der Karte in Metern
+export let HALF = WORLD_SIZE / 2;
+// Google-3D-Karte: Kartengröße hängt vom gewählten Ort ab (Krankenhäuser, Einsatzorte)
+export function setWorldSize(s) { WORLD_SIZE = s; HALF = s / 2; }
 export const GRID = 256;                 // Terrain-Raster (Zellen pro Kante)
 export const CELL = WORLD_SIZE / GRID;
 export const WATER_LEVEL = 0;

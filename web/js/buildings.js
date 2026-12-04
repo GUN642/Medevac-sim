@@ -36,7 +36,7 @@ export class Buildings {
     this.scene = scene;
     this.world = world;
     this.list = [];
-    if (T.peaceful) return;            // Katastropheneinsatz: keine Gefechte zu Fuß
+    if (T.peaceful || world.real) return;   // Katastropheneinsatz: keine Gefechte zu Fuß; Google 3D hat echte Gebäude
     const rng = mulberry(T.id.length * 7919 + 1234);
     const spots = [];
     const ring = (cx, cz, r0, r1, n) => {

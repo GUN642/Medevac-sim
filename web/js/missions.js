@@ -43,6 +43,15 @@ export class Missions {
     const f = this.game.world.fob;
     return { name: `${T.fobName} – Pad ${pad.name}`, short: `Pad ${pad.name}`, x: pad.x, z: pad.z, y: f.y, kind: 'fob', pad, radius: 16 };
   }
+  // Verwundete: auf der Google-3D-Karte in ein echtes Krankenhaus (meist das nächste), sonst ins Lazarett (Pad MED)
+  medDest(from) {
+    const w = this.game.world, H = w.hospitals || [];
+    if (!H.length || !from) return this.fobPoint(w.fob.pads.med);
+    const near = H.slice().sort((a, b) => dist2(a.x, a.z, from.x, from.z) - dist2(b.x, b.z, from.x, from.z));
+    const bw = H.find((h) => /bundeswehr/i.test(h.name));
+    const h = !T.peaceful && bw && rand() < 0.45 ? bw : rand() < 0.75 ? near[0] : rand.pick(near.slice(0, 3));
+    return { name: h.name, short: h.name, x: h.x, z: h.z, y: h.y, kind: 'hospital', hospital: h, radius: 30 };
+  }
   sitePoint(site) {
     return { name: site.name, short: site.name, x: site.x, z: site.z, y: site.y, kind: 'site', site, radius: 65 };
   }
@@ -122,7 +131,7 @@ export class Missions {
       const site = this.pickSite();
       m.title = 'MEDEVAC';
       m.from = this.sitePoint(site);
-      m.to = this.fobPoint(w.fob.pads.med);
+      m.to = this.medDest(m.from);
       m.count = rand.int(1, Math.min(6, 2 + Math.floor(this.count / 2)));
       m.litters = Math.round(m.count * rand.range(0.25, 0.75));
       m.walking = m.count - m.litters;
@@ -187,7 +196,7 @@ export class Missions {
       m.noSmoke = true;
       if (rand() < 0.55) {
         m.variant = 'med'; m.title = 'MEDEVAC VON SEE';
-        m.from = pt; m.to = this.fobPoint(w.fob.pads.med);
+        m.from = pt; m.to = this.medDest(m.from);
         m.count = rand.int(1, 3); m.litters = m.count; m.walking = 0;
       } else {
         m.variant = 'troop'; m.title = 'VERLEGUNG AUF DIE FREGATTE';
@@ -250,7 +259,7 @@ export class Missions {
       m.count = rand.int(1, Math.max(1, Math.min(4, cap)));
       m.noSmoke = true;
       m.from = { name: `${roof.village}, Hausdach`, short: `${roof.village}, Dach`, x: roof.x, z: roof.z, y: roof.ridge, kind: 'roof', roof: { x: roof.x, z: roof.z, ridge: roof.ridge, rot: roof.rot, village: roof.village }, radius: 12 };
-      m.to = this.fobPoint(w.fob.pads.med);
+      m.to = this.medDest(m.from);
       m.winch = { len: 0, phase: 'down', heli: -1 };
     } else if (type === 'boat') {
       const cap = Math.max(...g.helis.map((x) => x.spec.capacity));
@@ -315,7 +324,7 @@ export class Missions {
       m.aircraft = ac;
       m.unit = ac.call;
       m.from = this.sitePoint(site);
-      m.to = this.fobPoint(w.fob.pads.med);
+      m.to = this.medDest(m.from);
       m.count = ac.crew;
       m.hot = rand() < 0.6;
       m.hotAt = m.hot ? 'from' : null;
@@ -405,7 +414,7 @@ export class Missions {
       rows.push(['Verwundete', `${m.count} (${m.litters} liegend, ${m.walking} gehfähig)`]);
       rows.push(['LZ-Status', hotTxt, m.hot ? 'hot' : 'cold']);
       rows.push(['Markierung', `${SMOKE_ADJ[m.smoke]} Rauch`]);
-      rows.push(['Ablieferung', `${T.fobName} – Lazarett (Pad MED)`]);
+      rows.push(['Ablieferung', m.to.kind === 'hospital' ? `${m.to.name} – Hubschrauberlandeplatz (${fmtDist(dist2(m.from.x, m.from.z, m.to.x, m.to.z))} ab Aufnahme)` : `${T.fobName} – Lazarett (Pad MED)`]);
       radio = `„${g.callsign}, hier ${m.unit}. Wir haben ${m.count === 1 ? 'einen Verwundeten' : m.count + ' Verwundete'}${m.litters && m.count > 1 ? `, davon ${m.litters} ${m.litters === 1 ? 'Tragefall' : 'Tragefälle'}` : m.litters ? ' (Tragefall)' : ''}. ${m.hot ? 'Wir stehen unter Beschuss!' : 'Die Lage ist ruhig.'} Erbitten sofortige Evakuierung bei ${m.from.name}.“`;
     } else if (m.type === 'transport') {
       const b2 = bearing(m.from.x, m.from.z, m.to.x, m.to.z), d2 = dist2(m.from.x, m.from.z, m.to.x, m.to.z);
@@ -815,7 +824,7 @@ export class Missions {
         if (near && !h.unloading) {
           h.unloading = true;
           h.unloadT = 0.6;
-          g.radio(m.to.kind === 'rope' ? 'Crew: Seil ist draußen – los, los, los!' : m.to.kind === 'water' ? 'Crew: Boot raus – Team springt!' : m.to.kind === 'fob' && m.type !== 'transport' ? 'Sanitäter: Wir übernehmen! Bringt sie ins Lazarett!' : 'Crew: Absetzen – alle raus!', m.to.kind === 'fob' ? 'Sanitäter' : 'Crew');
+          g.radio(m.to.kind === 'rope' ? 'Crew: Seil ist draußen – los, los, los!' : m.to.kind === 'water' ? 'Crew: Boot raus – Team springt!' : m.to.kind === 'hospital' ? `Notaufnahme ${m.to.name}: Schockraum ist bereit – wir übernehmen!` : m.to.kind === 'fob' && m.type !== 'transport' ? 'Sanitäter: Wir übernehmen! Bringt sie ins Lazarett!' : 'Crew: Absetzen – alle raus!', m.to.kind === 'fob' || m.to.kind === 'hospital' ? 'Sanitäter' : 'Crew');
         }
         if (!near) h.unloading = false;
         if (h.unloading) {
@@ -1270,6 +1279,11 @@ export class Missions {
     let target, onArrive = null;
     if (m.to.kind === 'fob') {
       target = LIFT.includes(m.type) ? { x: f.x - 100 + rand() * 20, z: f.z + 40 + rand() * 30 } : { x: f.hospitalDoor.x + rand.range(-1, 1), z: f.hospitalDoor.z };
+    } else if (m.to.kind === 'hospital') {
+      // Richtung Klinikgebäude (höchstens 45 m), dort vom Klinikpersonal übernommen
+      const d = m.to.hospital.door, dd = Math.max(1, dist2(d.x, d.z, m.to.x, m.to.z)), k = Math.min(1, 45 / dd);
+      target = { x: m.to.x + (d.x - m.to.x) * k + rand.range(-2, 2), z: m.to.z + (d.z - m.to.z) * k + rand.range(-2, 2) };
+      onArrive = (u) => g.units.removeUnit(u);
     } else {
       const a = rand() * Math.PI * 2, r = m.type === 'insert' || m.type === 'fastrope' ? 70 + rand() * 30 : m.to.kind === 'ship' ? 2 + rand() * 4 : 25 + rand() * 12;
       target = { x: m.to.x + Math.cos(a) * r, z: m.to.z + Math.sin(a) * r };
@@ -1367,7 +1381,7 @@ export class Missions {
     if (g.net) g.net.send({ t: 'result', r: result });
     if (m.type === 'cas') g.radio(`${m.unit.split(',')[0]}: Feind zieht sich zurück – danke für die Unterstützung, ${g.callsign}!`, m.unit.split(',')[0]);
     else if (m.type === 'fire') { /* Funkspruch kommt vom Einsatzleiter */ }
-    else g.radio(LIFT.includes(m.type) || m.type === 'recon' || (m.type === 'ship' && m.variant === 'troop') ? `TOC: Gut gemacht, ${g.callsign}. Auftrag erledigt.` : `Lazarett: Danke, ${g.callsign}! Ihr habt Leben gerettet.`, 'TOC');
+    else g.radio(LIFT.includes(m.type) || m.type === 'recon' || (m.type === 'ship' && m.variant === 'troop') ? `TOC: Gut gemacht, ${g.callsign}. Auftrag erledigt.` : `${m.to.kind === 'hospital' ? m.to.name : 'Lazarett'}: Danke, ${g.callsign}! Ihr habt Leben gerettet.`, 'TOC');
     this.retire(m);
     this.nextTimer = g.career && g.career.on && g.career.st.shiftN === 0 ? 25 : 7;   // nach einem Einsatztag kurze Ruhezeit
     this.changed();
@@ -1520,7 +1534,7 @@ export class Missions {
       else if (m.to.kind === 'water') {
         const dd = dist2(h.pos.x, h.pos.z, m.to.x, m.to.z);
         step = dd > 60 ? `Nach ${m.to.name} fliegen – über dem Wasser schweben, nicht wassern` : h.agl >= 4.5 ? 'Tiefer – unter 4 m über dem Wasser schweben' : h.speed >= 2.6 ? 'Langsamer – fast stillstehen' : 'Position halten – Team springt ab …';
-      } else step = m.to.kind === 'fob' ? `${T.peaceful ? 'Zur Einsatzbasis' : 'Zur FOB'} – auf Pad ${m.to.pad.name} landen${m.to.pad.name === 'MED' ? ' (rotes Kreuz)' : ''}` : `Nach ${m.to.name} fliegen und landen`;
+      } else step = m.to.kind === 'hospital' ? `Ziel ${m.to.name}: am Landeplatz landen` : m.to.kind === 'fob' ? `${T.peaceful ? 'Zur Einsatzbasis' : 'Zur FOB'} – auf Pad ${m.to.pad.name} landen${m.to.pad.name === 'MED' ? ' (rotes Kreuz)' : ''}` : `Nach ${m.to.name} fliegen und landen`;
     }
     return { line: T.peaceful ? `${m.title} · ${m.count} ${n}` : `${m.title} · ${m.count} ${n} · ${m.hot ? 'HEISS' : 'KALT'}`, step, hot: m.hot };
   }
