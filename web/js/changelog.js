@@ -10,11 +10,13 @@ export const CHANGELOG = [
     de: [
       'Behoben: Im Mehrspieler konnte ein Dauerton hängen bleiben, der erst mit einem Neustart der App verschwand. Töne, die das Spiel nicht mehr nachführt (Warnton, Rotor, Jets, Miniguns), verstummen jetzt von selbst.',
       'Warnton: Bleibt dieselbe kritische Warnung bestehen (z. B. Tankleck, Struktur kritisch), verstummt der Piepton nach 6 Sekunden; die Anzeige bleibt. Eine neue Warnung piept wieder. Leitungs- und Hinderniswarnungen gibt es nur noch im Flug, nicht am Boden oder zu Fuß.',
+      'Sprechfunk: Rückkopplungsschutz. Pfeift die Funkverbindung (zwei Geräte im selben Raum mit offenem Mikrofon und Lautsprecher), wird der Empfang sofort stummgeschaltet und das offene Mikrofon ausgeschaltet. Das offene Mikrofon sendet nur noch, wenn Sie sprechen, und nicht, während ein anderer spricht; beim Drücken der Sprechtaste ist der Empfang stumm.',
       'Google 3D: alle Hubschrauber des Spiels wählbar – von H145M, CH-53GS, CH-47 und NH90 über Tiger, UH-60, AH-64 und UH-1 bis Mi-8 und Mi-24. Kampfhubschrauber ohne Kabine fliegen Luftnahunterstützung; im Friedensbetrieb stehen nur Maschinen mit Kabine zur Wahl.',
     ],
     en: [
       'Fixed: in multiplayer a continuous tone could get stuck until the app was restarted. Sounds the game no longer updates (warning tone, rotor, jets, miniguns) now fade out on their own.',
       'Warning tone: if the same critical warning persists (e.g. fuel leak, airframe critical), the beeping stops after 6 seconds; the display stays. A new warning beeps again. Power line and obstacle warnings only sound in flight, not on the ground or on foot.',
+      'Voice radio: feedback protection. If the radio starts howling (two devices in the same room with open mic and speakers), incoming audio is muted at once and the open mic is switched off. The open mic now only transmits while you speak and not while someone else talks; incoming audio is muted while the talk key is held.',
       'Google 3D: every helicopter in the game can be chosen – from H145M, CH-53GS, CH-47 and NH90 to Tiger, UH-60, AH-64, UH-1, Mi-8 and Mi-24. Attack helicopters without a cabin fly close air support; in peacetime mode only aircraft with a cabin are offered.',
     ],
   },

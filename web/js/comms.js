@@ -114,14 +114,60 @@ export class Comms {
     if (this.peer) try { this.peer.destroy(); } catch (e) { /* egal */ }
     this.peer = null; this.vid = null; this.state = '';
     if (this.mic) { this.mic.getTracks().forEach((t) => t.stop()); this.mic = null; this.micState = ''; }
-    this.micSrc = null;
+    this.micSrc = null; this.micAn = null;
     if (this.tx) this.tx.gain.value = 0;
+    if (this.openMicOff) { this.g.settings.openMic = true; this.openMicOff = false; }   // nur für diese Sitzung ausgeschaltet
     this.ptt = false;
     this.closeChat(false);
     this.renderTalk();
   }
 
   ctx() { this.g.audio.init(); return this.g.audio.ctx; }
+
+  // Alle empfangenen Stimmen laufen über einen Bus: Halbduplex (beim Senden stumm) und Rückkopplungserkennung
+  rxBus() {
+    if (!this.rx) {
+      const ctx = this.ctx();
+      this.rx = ctx.createGain();
+      this.rxAn = ctx.createAnalyser(); this.rxAn.fftSize = 1024; this.rxAn.smoothingTimeConstant = 0.6;
+      this.rxFft = new Float32Array(this.rxAn.frequencyBinCount);
+      this.rx.connect(this.rxAn);
+      this.rx.connect(this.g.audio.master);
+    }
+    return this.rx;
+  }
+
+  // Pfeifton erkennen: ein einzelner, lauter, schmaler Ton über längere Zeit im Empfang
+  checkFeedback(dt) {
+    if (!this.rxAn) return;
+    const f = this.rxFft;
+    this.rxAn.getFloatFrequencyData(f);
+    let peak = -200, sum = 0, n = 0;
+    for (let i = 4; i < f.length; i++) { const v = f[i]; if (v > peak) peak = v; if (v > -160) { sum += v; n++; } }
+    const mean = n ? sum / n : -160;
+    const howl = peak > -38 && peak - mean > 32;
+    this.howlT = howl ? (this.howlT || 0) + dt : Math.max(0, (this.howlT || 0) - dt * 2);
+    if (this.howlT > 1.2 && !this.howlCut) {
+      // Rückkopplung: Empfang kurz stumm, offenes Mikrofon für diese Sitzung aus, Hinweis
+      this.howlCut = 4;
+      this.howlT = 0;
+      if (this.g.settings.openMic) { this.g.settings.openMic = false; this.openMicOff = true; }
+      this.g.radio('Rückkopplung im Sprechfunk erkannt (Pfeifton) – offenes Mikrofon ausgeschaltet. Geräte im selben Raum: Kopfhörer nutzen oder Sprechtaste verwenden.', 'Funk', true, true);
+    }
+    if (this.howlCut) this.howlCut = Math.max(0, this.howlCut - dt);
+  }
+
+  // Sprachaktivität am eigenen Mikrofon (für „Mikrofon offen“): Pegel über Schwelle, kurze Nachlaufzeit
+  vox(dt) {
+    if (!this.micAn) return false;
+    const b = this.micBuf;
+    this.micAn.getFloatTimeDomainData(b);
+    let e = 0;
+    for (let i = 0; i < b.length; i++) e += b[i] * b[i];
+    const rms = Math.sqrt(e / b.length);
+    this.voxHold = rms > 0.05 ? 0.8 : Math.max(0, (this.voxHold || 0) - dt);
+    return this.voxHold > 0;
+  }
 
   // ausgehender Strom: Mikrofon -> Sendeschalter -> MediaStream
   outStream() {
@@ -143,6 +189,9 @@ export class Comms {
       this.outStream();
       this.micSrc = this.ctx().createMediaStreamSource(this.mic);
       this.micSrc.connect(this.tx);
+      this.micAn = this.ctx().createAnalyser(); this.micAn.fftSize = 1024;
+      this.micBuf = new Float32Array(this.micAn.fftSize);
+      this.micSrc.connect(this.micAn);
       this.tx.gain.value = this.ptt ? 1 : 0;
       this.micState = 'ok';
       this.renderTalk();
@@ -200,7 +249,7 @@ export class Comms {
     for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
     sh.curve = curve;
     const out = ctx.createGain(); out.gain.value = 1.1;
-    src.connect(hp); hp.connect(lp); lp.connect(sh); sh.connect(out); out.connect(this.g.audio.master);
+    src.connect(hp); hp.connect(lp); lp.connect(sh); sh.connect(out); out.connect(this.rxBus());
     c.nodes = [src, hp, lp, sh, out];
   }
 
@@ -254,7 +303,20 @@ export class Comms {
     document.body.classList.toggle('mp', this.active);
     if (!this.active) { if (this.state) this.stop(); return; }
     if (!this.state) this.start();
-    const want = !this.chatOpen && !!(this.g.input.held('ptt') || this.touchPtt || this.g.settings.openMic);
+    const now = performance.now(), dt = Math.min(0.1, (now - (this.lastT || now)) / 1000);
+    this.lastT = now;
+    this.checkFeedback(dt);
+    const key = !!(this.g.input.held('ptt') || this.touchPtt);
+    // Mikrofon offen: Sprachsteuerung (sendet nur beim Sprechen) und Halbduplex wie beim echten Funk –
+    // spricht gerade ein anderer, sendet das offene Mikrofon nicht (sonst schaukelt sich ein Pfeifton auf)
+    if (this.g.settings.openMic && this.micState === '') this.getMic();
+    const open = !!this.g.settings.openMic && this.talking.size === 0 && this.vox(dt);
+    const want = !this.chatOpen && !this.howlCut && (key || open);
+    // Empfang: beim Senden mit Sprechtaste und kurz nach erkannter Rückkopplung stumm
+    if (this.rx) {
+      const t = this.rx.context.currentTime, g = (want && key) || this.howlCut ? 0 : 1;
+      if (this.rxG !== g) { this.rxG = g; this.rx.gain.cancelScheduledValues(t); this.rx.gain.setTargetAtTime(g, t, 0.03); }
+    }
     if (want === this.ptt) return;
     this.ptt = want;
     if (want) {
@@ -266,8 +328,8 @@ export class Comms {
       this.tx.gain.cancelScheduledValues(t);
       this.tx.gain.setTargetAtTime(want ? 1 : 0, t, 0.02);
     }
-    if (!this.g.settings.openMic) {
-      this.squelch(want);
+    {
+      if (key || !want) this.squelch(want);
       const net = this.g.net;
       if (net.isHost) net.send({ t: 'ptt', p: 0, on: want ? 1 : 0, n: this.myName() });
       else net.send({ t: 'ptt', on: want ? 1 : 0 });
