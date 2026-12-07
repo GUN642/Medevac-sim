@@ -47,11 +47,13 @@ werden Militärflugplätze aus OpenStreetMap nachgeladen). Einen Flugplatz antip
 beliebigen Ort antippen oder suchen – liegt ein Flugplatz bis 12 km entfernt, startet man von dort. Dazu die Lage
 wählen: **Gefechtseinsatz** (Feindkontakt wie in der Ukraine) oder **Friedensbetrieb** (Rettung, Transport).
 
-Geflogen wird in den fotorealistischen **Google-3D-Aufnahmen** mit H145M, CH-53GS oder CH-47. Gebäude und Bäume sind
+Geflogen wird in den fotorealistischen **Google-3D-Aufnahmen** mit allen Hubschraubern des Spiels (im
+Friedensbetrieb nur mit Kabine). Gebäude und Bäume sind
 echte Hindernisse (Anflug in eine Wand = Absturz). Der Stützpunkt mit Pads, Lazarett und Tankwagen wird automatisch
 auf ebene Flächen des Flugplatzes gesetzt, Landezonen sucht das Spiel selbst auf freien Feldern im Umkreis (benannt
 nach dem nächsten Ort). **MEDEVAC-, CSAR- und Suchflüge enden an echten Krankenhäusern** aus OpenStreetMap – wenn
-vorhanden auf deren Hubschrauberlandeplatz (z. B. Heeresflugplatz Laupheim → Bundeswehrkrankenhaus Ulm).
+vorhanden auf deren Hubschrauberlandeplatz –, sofern eines höchstens 10 km vom Aufnahmeort entfernt ist; sonst geht es
+wie gewohnt zum Lazarett der FOB. Kampfhubschrauber ohne Kabine (Tiger, AH-64, UH-1C, AH-1) fliegen Luftnahunterstützung.
 
 Hochspannungsleitungen (mit Masten und Leiterseilen), Seilbahnen, Windräder, Sendemasten, Türme und Schornsteine
 werden aus OpenStreetMap geladen und als eigene Modelle gezeichnet – die 3D-Aufnahmen zeigen Seile nicht. Sie sind

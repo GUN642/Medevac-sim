@@ -244,7 +244,9 @@ export const THEMES = {
   },
   google3d: {
     id: 'google3d', name: 'Google 3D – Ort frei wählbar', country: 'Deutschland', sub: 'GOOGLE 3D · FREIE ORTSWAHL', fobName: 'Flugplatz',
-    helis: ['h145', 'ch53', 'ch47'], real: true,
+    // alle Hubschrauber (deutsche zuerst); im Friedensbetrieb nur Maschinen mit Kabine (siehe main.js)
+    helis: ['h145', 'ch53', 'ch47', 'nh90', 'tiger', 'ch53f', 'nh90s', 'uh60', 'ah64', 'uh1d', 'uh1c', 'ah1', 'h34', 'mi8', 'mi24'], real: true,
+    helisLabel: 'alle Hubschrauber',
     missionWeights: [['medevac', 34], ['transport', 9], ['csar', 7], ['insert', 6], ['exfil', 7], ['resupply', 7], ['recon', 5], ['vip', 4], ['sling', 8], ['auto', 2], ['search', 9]],
     peaceWeights: [['medevac', 40], ['transport', 9], ['resupply', 8], ['vip', 5], ['sling', 10], ['search', 14], ['insert', 4], ['exfil', 4], ['recon', 3], ['auto', 3]],
     enemyName: 'Feindkräfte', enemyFrom: 'Waldrand', enemyCover: 'Ortschaft', trees: 'Bäume', crashTrees: 'In die Bäume gestürzt!',
@@ -273,7 +275,7 @@ export function setTheme(id) {
 }
 export function themeOf(id) { return THEMES[id] ? id : 'vietnam'; }
 export function heliTypeFor(themeId, type) {
-  const list = (THEMES[themeId] || THEMES.vietnam).helis;
+  const list = (themeId === T.id && T.helis) || (THEMES[themeId] || THEMES.vietnam).helis;
   return list.includes(type) ? type : list[0];
 }
 

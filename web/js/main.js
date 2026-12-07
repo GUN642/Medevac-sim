@@ -40,7 +40,7 @@ import { Soldier, WEAPONS, setWeaponSet } from './soldier.js';
 import { FUEL, setWorldSize } from './config.js';
 import { clamp, damp, dist2, rand, wrapAngle } from './util.js';
 import * as PF from './platform.js';
-import { setLang, defaultLang } from './i18n.js';
+import { setLang, defaultLang, tr } from './i18n.js';
 import { BIND_DEFS, resolveBinds, keyName } from './binds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -115,6 +115,8 @@ class Game {
     if (g3d) {
       T.peaceful = g3d.mode === 'peace';
       if (T.peaceful) T.missionWeights = T.peaceWeights;
+      // Kampfhubschrauber ohne Kabine haben im Friedensbetrieb keine Aufträge
+      T.helis = THEMES.google3d.helis.filter((t) => !T.peaceful || HELI_TYPES[t].capacity > 0);
       T.fobName = g3d.startName || 'Flugplatz';
       T.country = g3d.label || T.country;
       T.sub = 'GOOGLE 3D · ' + String(g3d.label || '').toUpperCase();
@@ -1115,11 +1117,11 @@ class Game {
       const th = THEMES[id];
       const b = document.createElement('button');
       b.className = 'map-item' + (id === T.id ? ' primary on' : '');
-      const helis = (th.helis || []).map((t) => (HELI_TYPES[t] ? HELI_TYPES[t].short : t)).join(' · ');
+      const helis = th.helisLabel || (th.helis || []).map((t) => (HELI_TYPES[t] ? HELI_TYPES[t].short : t)).join(' · ');
       const g3 = th.real ? loadCfg() : null;
       b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? '<span>Katastropheneinsatz</span> · ' : ''}${g3 ? '<span class="g3-at"></span> · ' : ''}<span></span></span>`;
       b.querySelector('.map-name span').textContent = th.name;
-      b.querySelector('.map-info span:last-child').textContent = helis;
+      b.querySelector('.map-info span:last-child').textContent = tr(helis);
       if (g3) b.querySelector('.g3-at').textContent = g3.startName;
       b.addEventListener('click', (e) => {
         e.preventDefault();

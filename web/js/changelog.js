@@ -6,6 +6,15 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-07', date: '07.12.2026',
+    de: [
+      'Google 3D: alle Hubschrauber des Spiels wählbar – von H145M, CH-53GS, CH-47 und NH90 über Tiger, UH-60, AH-64 und UH-1 bis Mi-8 und Mi-24. Kampfhubschrauber ohne Kabine fliegen Luftnahunterstützung; im Friedensbetrieb stehen nur Maschinen mit Kabine zur Wahl.',
+    ],
+    en: [
+      'Google 3D: every helicopter in the game can be chosen – from H145M, CH-53GS, CH-47 and NH90 to Tiger, UH-60, AH-64, UH-1, Mi-8 and Mi-24. Attack helicopters without a cabin fly close air support; in peacetime mode only aircraft with a cabin are offered.',
+    ],
+  },
+  {
     id: '2026-12-04c', date: '04.12.2026',
     de: [
       'Google 3D: Wetter wirkt jetzt sichtbar – Dunst, Frühnebel, Schauer, Gewitter und Schnee mit passender Sichtweite; Wolken auch auf der großen Karte rund um den Hubschrauber.',
