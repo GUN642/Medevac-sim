@@ -1983,9 +1983,19 @@ class Game {
     if (wx && wx.thunder) warnings.push({ text: 'GEWITTER – STURMBÖEN', level: 'warn' });
     else if (wx && wx.snow > 0.5) warnings.push({ text: 'SCHNEESCHAUER – SICHT EINGESCHRÄNKT', level: 'warn' });
     else if (wx && wx.fog > 4) warnings.push({ text: 'NEBEL – SICHT EINGESCHRÄNKT', level: 'warn' });
-    if (h.wireDist < 110 && !h.crashed) warnings.push({ text: 'STROMLEITUNG – ABSTAND HALTEN!', level: h.wireDist < 55 ? 'crit' : 'warn' });
-    if (h.obstDist < 90 && !h.crashed) warnings.push({ text: 'HINDERNIS – ABSTAND HALTEN!', level: h.obstDist < 40 ? 'crit' : 'warn' });
-    const critical = warnings.some((x) => x.level === 'crit');
+    // Leitungen/Hindernisse nur im Flug (nicht am Boden, nicht zu Fuß – sonst piept es dauernd neben einem Mast)
+    const flying = !onFoot && !h.crashed && !h.contact && h.agl > 3;
+    if (flying && h.wireDist < 110) warnings.push({ text: 'STROMLEITUNG – ABSTAND HALTEN!', level: h.wireDist < 55 ? 'crit' : 'warn' });
+    if (flying && h.obstDist < 90) warnings.push({ text: 'HINDERNIS – ABSTAND HALTEN!', level: h.obstDist < 40 ? 'crit' : 'warn' });
+    // Warnton: piept, solange eine kritische Warnung neu ist; bleibt dieselbe Lage bestehen
+    // (z. B. Tankleck, Struktur kritisch), verstummt er nach 6 s – die Anzeige bleibt.
+    const critKey = warnings.filter((x) => x.level === 'crit').map((x) => x.text.replace(/[\d%]+/g, '')).sort().join('|');
+    if (critKey !== this.critKey) {
+      const prev = new Set((this.critKey || '').split('|'));
+      if (critKey.split('|').some((k) => k && !prev.has(k))) this.critSince = this.time;   // neue Warnung: wieder piepen
+      this.critKey = critKey;
+    }
+    const critical = !!critKey && this.time - (this.critSince || 0) < 6;
 
     this.effects.update(dt, this.camera.position);
     this.world.update(dt, this.time, this.camera);
