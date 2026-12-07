@@ -158,6 +158,7 @@ export class AudioSys {
       L = this.loops[key] = { src, f, g };
     }
     const t = this.ctx.currentTime;
+    L.at = performance.now(); L.on = gain > 0.005;
     L.g.gain.setTargetAtTime(gain, t, 0.08);
     L.src.playbackRate.setTargetAtTime(rate, t, 0.1);
     L.f.frequency.setTargetAtTime(freq, t, 0.1);
@@ -289,8 +290,30 @@ export class AudioSys {
   boom(dist = 0) { this.play('boom', { gain: Math.min(1, 200 / Math.max(50, dist)), delay: Math.min(2, dist / 343) }); }
   radio() { this.play('squelch', { gain: 0.5 }); }
 
+  // Alle Dauertöne (Rotor, Turbine, Wind, Warnton, Jet/Rotor anderer Maschinen, Miniguns) ausblenden
+  quiet(k = 0.04) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    for (const g of [this.warnGain, this.rotorGain, this.turbGain, this.whineGain, this.windGain]) if (g) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, k); }
+    for (const L of Object.values(this.loops || {})) { L.g.gain.cancelScheduledValues(t); L.g.gain.setTargetAtTime(0, t, k); L.on = false; }
+    for (const v of (this.gunLoops || new Map()).values()) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, k); }
+  }
+  // Wächter (jedes Bild aufrufen): Dauertöne, die niemand mehr nachführt, verstummen lassen.
+  // Sonst bleibt z. B. der Warnton auf seinem letzten Pegel stehen, wenn das Spiel die Simulation anhält
+  // (Mehrspieler beendet, Hauptmenü) – ein Dauerton, der erst mit einem Neustart der App verschwand.
+  watchdog() {
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (!this.isQuiet && now - (this.lastUpd || 0) > 300) { this.quiet(); this.isQuiet = true; }
+    for (const L of Object.values(this.loops || {})) {
+      if (L.on && now - (L.at || 0) > 400) { L.g.gain.cancelScheduledValues(this.ctx.currentTime); L.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05); L.on = false; }
+    }
+  }
+
   update(h, inside, warn, time, dist = 0) {
     if (!this.ctx) return;
+    this.lastUpd = performance.now();
+    this.isQuiet = false;
     const t = this.ctx.currentTime;
     const far = Math.min(1, 30 / Math.max(30, dist));
     const rpm = h.rpm;

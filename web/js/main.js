@@ -1761,13 +1761,14 @@ class Game {
     this.input.update(dt);
     this.handleActions(this.input.popActions());
     // Kartenauswahl deckt alles ab: 3D-Szene dahinter nicht rendern (TV/Handy bleiben flüssig)
-    if (this.picker && this.picker.isOpen()) { this.picker.padTick(dt, this.input.padStick, this.input.device); if (this.state === 'menu' && this.role === 'solo') return; }
+    if (this.picker && this.picker.isOpen()) { this.picker.padTick(dt, this.input.padStick, this.input.device); if (this.state === 'menu' && this.role === 'solo') { this.audio.watchdog(); return; } }
     if (this.net) this.net.update(dt);
     this.comms.update();
     // Im Mehrspieler läuft die Simulation auch im Pausenmenü weiter
     const run = this.state === 'playing' || (this.state === 'paused' && this.role !== 'solo') || (this.state === 'menu' && this.role !== 'solo' && this.started);
     if (run) for (let i = 0; i < (this.timeScale || 1); i++) this.tick(dt, this.state !== 'playing');
     else if (this.state === 'menu') this.attract(dt);
+    this.audio.watchdog();
     this.vr.render(this.renderer, this.scene, this.camera);
   }
 
