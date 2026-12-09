@@ -1649,8 +1649,8 @@ class Game {
         const S = this.soldier;
         // im Fahrzeug: WAFFE/Tab wechselt zwischen Steuer und MG
         if ((S.drive || S.mount) && (a === 'seat-next' || a === 'wnext' || a === 'seat-prev' || a === 'wprev')) { this.vehicles.swapSeat(); continue; }
-        if (S.drive && ['seat-pilot', 'seat-left', 'seat-right', 'num4', 'num5', 'reload', 'crouch', 'camera', 'dpad-left', 'dpad-right'].includes(a)) continue;
-        const wmap = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2, num4: 3, num5: 4 };
+        if (S.drive && ['seat-pilot', 'seat-left', 'seat-right', 'num4', 'num5', 'num6', 'firemode', 'reload', 'crouch', 'camera', 'dpad-left', 'dpad-right'].includes(a)) continue;
+        const wmap = { 'seat-pilot': 0, 'seat-left': 1, 'seat-right': 2, num4: 3, num5: 4, num6: 5 };
         if (a in wmap) { S.setWeapon(wmap[a]); continue; }
         if (a === 'seat-next' || a === 'wnext') { S.setWeapon(S.w + 1); continue; }
         if (a === 'seat-prev' || a === 'wprev') { S.setWeapon(S.w - 1); continue; }
@@ -1666,7 +1666,12 @@ class Game {
         }
         if (a === 'use' || a === 'confirm') { if (!this.hud.mapOpen) { this.useAction(); continue; } }
         if (a === 'radio' || a === 'pickup' || a === 'dpad-down') { this.requestPickup(); continue; }
-        if (a === 'dpad-left') { S.setWeapon(S.w - 1); continue; }
+        if (a === 'firemode' || a === 'dpad-left') {
+          const fm = S.toggleFireMode();
+          if (fm) this.radioOnce('firemode', 0.3, `${S.weapon.name}: ${fm === 'semi' ? 'Einzelfeuer' : 'Dauerfeuer'}`, 'Waffe', false, true);
+          else if (!S.mount) this.radioOnce('nofiremode', 2, `${S.weapon.name}: nur Einzelfeuer`, 'Waffe', false, true);
+          continue;
+        }
         // Visier/Vergrößerer: Taste B bzw. rechten Stick drücken (Waffenwechsel nur mit L/R und Steuerkreuz links)
         if (a === 'magnifier') {
           if (!S.weapon.optic) { this.radioOnce('noopt', 2, `${S.weapon.name}: kein Rotpunktvisier – mit ZL über Kimme und Korn zielen.`, 'Waffe', false, true); continue; }
@@ -2132,6 +2137,9 @@ class Game {
       document.body.classList.toggle('fp-mag', first && S.adsT > 0.8 && S.magFactor() > 1 && !S.weapon.scope);
       document.body.classList.toggle('fp-scope', first && S.adsT > 0.8 && !!S.weapon.scope);
       document.body.classList.toggle('optic', !!S.weapon.optic);
+      document.body.classList.toggle('firesel', S.canSelectFire());
+      if (this.fmBtn === undefined) this.fmBtn = document.getElementById('btn-firemode');
+      if (this.fmBtn) { const t = S.isSemi() ? 'EINZEL' : 'AUTO'; if (this.fmBtn.dataset.m !== t) { this.fmBtn.dataset.m = t; this.fmBtn.textContent = tr(t); } }
       if (first) {
         cam.position.set(S.pos.x, S.pos.y + (S.crouch ? 1.05 : 1.6), S.pos.z);
         cam.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));

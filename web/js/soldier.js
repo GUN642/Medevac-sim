@@ -25,9 +25,10 @@ const WEAPONS_AFG = [
   { id: 'm9', sight: [0.06, 0.02, -0.17, 0.45, 0.045, 0.045], name: 'M9', desc: 'Pistole', mag: 15, reserve: 60, rpm: 400, auto: false, vel: 375, spread: 0.016, fov: 45, reload: 1.5, sound: 'pistol', recoil: 0.025 },
   { id: 'at4', sight: [0.13, 0.18, -0.45, 0.3, 0.085, 0.085], name: 'AT4', desc: 'Panzerfaust', rpm: 30, auto: false, vel: 230, spread: 0.004, fov: 40, reload: 2.6, sound: 'thump', recoil: 0.08, launcher: true, mag: 1, reserve: 2, start: 0 },
 ];
-// Ukraine: Sturmgewehr, Scharfschützengewehr mit 8-fach-Zielfernrohr, leichtes MG, Pistole, Panzerfaust
+// Ukraine: Sturmgewehre (M4, AK-47), Scharfschützengewehr mit 8-fach-Zielfernrohr, leichtes MG, Pistole, Panzerfaust
 const WEAPONS_UA = [
   WEAPONS_AFG[0],
+  { id: 'ak', sight: [0.1, -0.21, -0.6, 0.46, 0.06, 0.07], name: 'AK-47', desc: 'Sturmgewehr', mag: 30, reserve: 210, rpm: 600, auto: true, vel: 715, spread: 0.014, fov: 32, reload: 2.5, sound: 'ak', tracer: 3, recoil: 0.009 },
   { id: 'sniper', scope: 8, sight: [0.118, 0.06, -0.3, 0.28], name: 'UAR-10 (7,62 mm)', desc: 'Scharfschützengewehr', mag: 10, reserve: 60, rpm: 45, auto: false, vel: 900, spread: 0.0008, fov: 30, reload: 3.0, sound: 'm60', tracer: 0, recoil: 0.045, slow: 0.9 },
   { ...WEAPONS_AFG[1], name: 'FN Minimi' },
   { ...WEAPONS_AFG[4], name: 'Fort-17' },
@@ -279,6 +280,17 @@ export class Soldier {
     return w;
   }
 
+  // Feuerwahlhebel: vollautomatische Waffen auf Einzelfeuer umschalten (je Waffe gemerkt)
+  canSelectFire() { return !this.mount && !!WEAPONS[this.w] && !!WEAPONS[this.w].auto; }
+  isSemi() { return !this.mount && !!(this.semi && this.semi[this.w]); }
+  toggleFireMode() {
+    if (!this.canSelectFire()) return null;
+    this.semi = this.semi || {};
+    this.semi[this.w] = !this.semi[this.w];
+    this.game.audio.shot('click', 1);
+    return this.semi[this.w] ? 'semi' : 'auto';
+  }
+
   // Ohne Munition wird die Panzerfaust beim Durchschalten übersprungen
   hasAmmo(i) { const w = WEAPONS[i]; return !w.launcher || this.mag[i] + this.res[i] > 0; }
   setWeapon(i) {
@@ -457,9 +469,10 @@ export class Soldier {
         if (this.curRes > 0) this.startReload();
         else if (!this.prevFire) g.audio.shot('click', 1);
       } else {
-        for (let n = 0; this.cool <= 0 && (w.auto || !this.prevFire) && this.curMag > 0 && n < 3; n++) {
+        const auto = w.auto && !this.isSemi();
+        for (let n = 0; this.cool <= 0 && (auto || !this.prevFire) && this.curMag > 0 && n < 3; n++) {
           this.shoot();
-          if (!w.auto) break;
+          if (!auto) break;
         }
       }
     }

@@ -393,6 +393,8 @@ export class Net {
     if (this.snapN % 2 === 0) msg.U = g.units.snapshot();
     const cv = g.missions.convoyNet();
     if (cv) msg.C = cv;
+    const sl = g.missions.slingNet();
+    if (sl) msg.SL = sl;
     this.ev = [];
     this.send(msg);
   }
@@ -554,6 +556,7 @@ export class Net {
     });
     if (m.U) g.units.applySnapshot(m.U);
     if (m.C) g.missions.applyConvoyNet(m.C);
+    if (m.SL) g.missions.applySlingNet(m.SL);
     g.fobAttack = !!m.A;
     if (m.X) g.air.applyNet(m.X);
     // Mitspieler zu Fuß

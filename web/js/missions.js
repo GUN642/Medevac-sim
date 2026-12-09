@@ -4,7 +4,7 @@ import { T, figFor } from './theme.js';
 import { wreckAfg, dingoParts, mrapParts, fuelTruckAfg } from './afgModels.js';
 import { rand, clamp, bearing, dirName, fmtDist, fmtBearing, dist2 } from './util.js';
 import { wreckParts, merge, vcMat, P, Figure } from './models.js';
-import { SlingLoad, ROPE } from './sling.js';
+import { SlingLoad, ROPE, SLING_MASS } from './sling.js';
 import { EXTRA, genMods, describeMods, acceptMods, updateMods, scoreMods, hudMods } from './missionExtras.js';
 import { sof } from './sofOps.js';
 
@@ -746,7 +746,7 @@ export class Missions {
       const s = this.stale[i];
       if (s.points.every((p) => helis.every((h) => dist2(p.x, p.z, h.pos.x, h.pos.z) > 1300))) { this.cleanup(s.m); this.stale.splice(i, 1); }
     }
-    if (g.role === 'client') { this.updateMirror(); this.mirrorConvoy(dt); return; }
+    if (g.role === 'client') { this.updateMirror(); this.mirrorConvoy(dt); this.mirrorSling(dt); return; }
     if (this.nextTimer > 0) {
       this.nextTimer -= dt;
       if (this.nextTimer <= 0) this.generate();
@@ -910,6 +910,72 @@ export class Missions {
     if (!m || m.type !== 'convoy' || this.phase !== 'active') return null;
     const C = this.convoys.get(m.id);
     return C ? { id: m.id, v: C.vehs.map((v) => [Math.round(v.s * 10) / 10, v.dead ? 1 : 0]) } : null;
+  }
+
+  // Außenlast für Mitspieler: Lage der Last (der Host rechnet sie, Mitspieler zeigen sie an)
+  slingNet() {
+    const m = this.current;
+    if (!m || !m.sling || this.phase !== 'active') return null;
+    const L = this.slings && this.slings.get(m.id);
+    if (!L) return null;
+    const r = (v) => Math.round(v * 100) / 100, S = m.sling;
+    return { id: m.id, p: [r(L.pos.x), r(L.pos.y), r(L.pos.z)], y: r(L.yaw), a: S.att ? 1 : 0, h: S.heli, k: r(S.hookT || 0), f: r(S.fillT || 0), w: S.full ? 1 : 0 };
+  }
+
+  slingRef() { return Math.max(...this.game.helis.filter((x) => x.spec.capacity > 0).map((x) => x.spec.emptyMass), 1); }
+
+  applySlingNet(d) {
+    const m = this.current;
+    if (!d || !m || m.id !== d.id || !m.sling) return;
+    const S = m.sling;
+    S.att = !!d.a; S.heli = d.h; S.hookT = d.k || 0; S.fillT = d.f || 0; S.full = !!d.w;
+    const L = this.mirrorSlingLoad(m);
+    L.netPos = (L.netPos || new THREE.Vector3()).set(d.p[0], d.p[1], d.p[2]);
+    L.netYaw = d.y;
+  }
+
+  mirrorSlingLoad(m) {
+    const slings = this.slings || (this.slings = new Map());
+    let L = slings.get(m.id);
+    if (!L) {
+      const S = m.sling, w = this.game.world;
+      L = new SlingLoad(this.game.scene, m.type === 'fire' ? 'bucket' : S.kind, S.x, Math.max(w.height(S.x, S.z), 0), S.z, this.slingRef());
+      slings.set(m.id, L);
+    }
+    return L;
+  }
+
+  // Mitspieler: Last darstellen. Hängt sie am eigenen Hubschrauber, wird sie hier mitgerechnet
+  // (ruhiges Pendeln, Gewicht am Haken) und sanft zur Lage beim Host gezogen.
+  mirrorSling(dt) {
+    const g = this.game, m = this.current;
+    if (!m || !m.sling || (m.type !== 'sling' && m.type !== 'fire') || this.phase !== 'active') return;
+    const L = this.mirrorSlingLoad(m), S = m.sling;
+    if (m.type === 'fire') L.mass = L.baseMass * (S.full ? SLING_MASS.bucketFull / SLING_MASS.bucket : 1);
+    const h = S.att && S.heli >= 0 ? g.helis[S.heli] : null;
+    if (h && g.owns(S.heli) && !h.crashed) {
+      L.update(dt, h, g.world);
+      h.extMass = L.taut && !L.grounded ? L.mass : 0;
+      if (L.netPos) L.pos.lerp(L.netPos, Math.min(1, dt * 0.8));
+    } else {
+      for (const x of g.helis) if (g.owns(x.index)) x.extMass = 0;
+      if (L.netPos) {
+        if (L.pos.distanceTo(L.netPos) > 40) L.pos.copy(L.netPos);
+        else L.pos.lerp(L.netPos, Math.min(1, dt * 8));
+        L.yaw = L.netYaw;
+      }
+      L.vel.set(0, 0, 0);
+      L.mesh.position.copy(L.pos);
+      L.mesh.rotation.set(0, L.yaw, 0);
+      if (h) {
+        const hook = L.hookPos(h, L._a), r = L.rope.geometry.attributes.position;
+        r.setXYZ(0, hook.x, hook.y, hook.z); r.setXYZ(1, L.pos.x, L.pos.y + L.top, L.pos.z);
+        r.needsUpdate = true;
+      }
+      L.rope.visible = !!h;
+      const gh = Math.max(g.world.height(L.pos.x, L.pos.z), 0);
+      L.grounded = L.pos.y <= gh + 0.15;
+    }
   }
 
   // Mitspieler: Fahrzeuge aufbauen und zur gemeldeten Position gleiten lassen
@@ -1403,7 +1469,7 @@ export class Missions {
     this.clearConvoy(m.id);
     if (EXTRA[m.type] && EXTRA[m.type].cleanup) EXTRA[m.type].cleanup(this, m);
     const L = this.slings && this.slings.get(m.id);
-    if (L) { L.dispose(g.scene); this.slings.delete(m.id); }
+    if (L) { L.dispose(g.scene); this.slings.delete(m.id); for (const h of g.helis) h.extMass = 0; }
   }
 
   // Ein Hubschrauber ist abgestürzt: seine Passagiere sind verloren
@@ -1526,7 +1592,7 @@ export class Missions {
       else if (h.onGround && dist2(h.pos.x, h.pos.z, m.from.x, m.from.z) < this.boardRadius()) step = `Einsteigen: ${m.boarded}/${m.count} – Position halten!`;
       else if (m.type === 'csar' && !m.revealed) step = 'Suchgebiet anfliegen – nach Rauchsäule des Wracks Ausschau halten';
       else if (m.type === 'search' && !m.revealed) step = this.game.nightSys.night ? 'Suchgebiet absuchen – nach einem Blitzlicht Ausschau halten' : 'Suchgebiet in Bahnen absuchen – tief (unter 150 m) und langsam';
-      else if (m.from.kind === 'fob') step = `Auf Pad ${m.from.pad.name} landen – Soldaten aufnehmen`;
+      else if (m.from.kind === 'fob') step = `Auf Pad ${m.from.pad.name} landen – ${n} aufnehmen`;
       else if (m.from.kind === 'ship') step = `Auf dem Flugdeck der Fregatte landen – ${left} ${left === 1 ? 'wartet' : 'warten'}`;
       else step = `Bei ${m.from.name} landen (${m.smoke}er Rauch) – ${left} ${left === 1 ? 'wartet' : 'warten'}`;
     } else if (t === 'to') {

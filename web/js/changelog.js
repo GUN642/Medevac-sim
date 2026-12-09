@@ -6,6 +6,23 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-09', date: '09.12.2026',
+    de: [
+      'Mehrspieler: Außenlast-Einsätze werden jetzt auch bei Mitspielern richtig angezeigt – Last, Wegpunkt und Anweisungen waren bisher nur beim Host zu sehen. Mitspieler können die Last selbst anschlagen und tragen und spüren ihr Gewicht am Haken.',
+      'Handwaffen: Feuerwahl Einzel-/Dauerfeuer für alle vollautomatischen Waffen (Taste F, am Controller ←, am Touchscreen Knopf AUTO/EINZEL). Die Einstellung gilt je Waffe; die Anzeige unten rechts zeigt den Modus.',
+      'Ukraine: AK-47 als zusätzliches Sturmgewehr (Waffe 2, Tasten 1–6).',
+      'Touchscreen: Der FUNK-Knopf sitzt jetzt oben neben den Anzeigen und verdeckt keine Warnungen mehr.',
+      'Hinweis beim Abholen an der FOB nennt jetzt, wer einsteigt (z. B. Kisten, Personen, Spezialkräfte) statt immer „Soldaten“.',
+    ],
+    en: [
+      'Multiplayer: sling load missions now show correctly for other players – load, waypoint and instructions used to be visible to the host only. Other players can hook up and carry the load themselves and feel its weight on the hook.',
+      'Small arms: fire selector single/full auto for every fully automatic weapon (key F, ← on the controller, AUTO/SEMI button on touch). The setting is kept per weapon; the display at the bottom right shows the mode.',
+      'Ukraine: AK-47 as an additional assault rifle (weapon 2, keys 1–6).',
+      'Touch screen: the RADIO button now sits at the top next to the gauges and no longer covers warnings.',
+      'The pickup hint at the FOB now names who boards (e.g. crates, persons, special forces) instead of always “soldiers”.',
+    ],
+  },
+  {
     id: '2026-12-07', date: '07.12.2026',
     de: [
       'Behoben: Im Mehrspieler konnte ein Dauerton hängen bleiben, der erst mit einem Neustart der App verschwand. Töne, die das Spiel nicht mehr nachführt (Warnton, Rotor, Jets, Miniguns), verstummen jetzt von selbst.',
