@@ -6,6 +6,17 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-17', date: '17.12.2026',
+    de: [
+      'Tastatur (PC): Ohne Steigen/Sinken hält der Hubschrauber jetzt die Höhe – auch im Vorwärtsflug und in Kurven. Gestiegen oder gesunken wird nur, solange Leertaste/R bzw. Shift/F gehalten werden; je länger, desto schneller (sanft beginnend, volle Rate nach knapp 3 Sekunden). Beim Loslassen wird die Steig- oder Sinkrate abgebaut und die erreichte Höhe gehalten.',
+      'Der bisherige stehenbleibende Kollektiv-Hebel ist weiter wählbar (Einstellungen → „Tastatur: Kollektiv als Hebel“), aber nicht mehr Standard.',
+    ],
+    en: [
+      'Keyboard (PC): with no climb/descend key pressed the helicopter now holds its altitude – also in forward flight and turns. It only climbs or descends while Space/R or Shift/F is held; the longer you hold, the faster (gentle at first, full rate after almost 3 seconds). On release the climb or sink rate is taken out and the altitude reached is held.',
+      'The previous collective lever that stays put can still be chosen (Settings → “Keyboard: collective as a lever”), but is no longer the default.',
+    ],
+  },
+  {
     id: '2026-12-09', date: '09.12.2026',
     de: [
       'Mehrspieler: Außenlast-Einsätze werden jetzt auch bei Mitspielern richtig angezeigt – Last, Wegpunkt und Anweisungen waren bisher nur beim Host zu sehen. Mitspieler können die Last selbst anschlagen und tragen und spüren ihr Gewicht am Haken.',

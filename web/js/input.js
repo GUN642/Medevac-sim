@@ -336,12 +336,17 @@ export class Input {
     this.kb.pitch = sm(this.kb.pitch, kp, kp ? 2.5 : 5);
     this.kb.roll = sm(this.kb.roll, kr, kr ? 2.5 : 5);
     this.kb.yaw = sm(this.kb.yaw, ky, 5);
-    this.kb.collective = sm(this.kb.collective, kc, 4);
+    // Kollektiv (Standard): nur solange Steigen/Sinken gehalten wird – je länger, desto schneller
+    // (sanft ab ca. 15 % bis voll nach knapp 3 s). Taste los: zurück auf „Höhe halten“.
+    this.kcT = kc && Math.sign(kc) === Math.sign(this.kcDir || 0) ? (this.kcT || 0) + dt : 0;
+    this.kcDir = kc;
+    const kcTgt = kc ? kc * Math.min(1, 0.15 + this.kcT * 0.32) : 0;
+    this.kb.collective = sm(this.kb.collective, kcTgt, kc && Math.abs(kcTgt) > Math.abs(this.kb.collective) ? 3 : 5);
     f.pitch += this.kb.pitch; f.roll += this.kb.roll; f.yaw += this.kb.yaw;
-    // Kollektiv als Hebel, der stehen bleibt (Standard): Steigen/Sinken antippen statt dauernd halten –
+    // Wahlweise Kollektiv als Hebel, der stehen bleibt: Steigen/Sinken antippen statt dauernd halten –
     // so bleiben die Finger frei für Vorwärts und Kurve (viele Tastaturen erkennen nur 2–3 Tasten gleichzeitig).
     // Rastet beim Durchgang durch die Mitte (Höhe halten) ein, bis die Taste losgelassen wird.
-    if (this.settings.collHold !== false && this.mode === 'pilot') {
+    if (this.settings.collLever && this.mode === 'pilot') {
       const lv = this.lever || 0;
       if (kc && !this.leverDetent) {
         let n = clamp(lv + kc * dt * 0.9, -1, 1);
@@ -517,6 +522,8 @@ export class Input {
     if (this.mode === 'pilot') pilotFire = pilotFire || this.touch.fire || (!!this.held('pilot-gun') && !this.lockClick && (this.locked || !this.keys.has('Mouse0')));
 
     f.pitch = clamp(f.pitch, -1, 1); f.roll = clamp(f.roll, -1, 1); f.yaw = clamp(f.yaw, -1, 1); f.collective = clamp(f.collective, -1, 1);
+    // Tastatur ohne Steigen/Sinken: Höhe aktiv halten (kein Abdriften nach oben oder unten)
+    f.altHold = this.mode === 'pilot' && this.device === 'keyboard' && !kc && Math.abs(f.collective) < 0.02;
     this.flight = f;
     this.move = mv;
     this.fire = fire;

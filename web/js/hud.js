@@ -316,9 +316,9 @@ export class HUD {
     this.el['vs-bar'].style.transform = `scaleY(${vsn})`;
     this.el['vs-bar'].className = vsn < -0.45 && h.agl < 30 ? 'danger' : '';
     // Stellung des Kollektiv-Hebels (Tastatur): weiße Marke neben der Steigrate
-    const lvOn = g.seat === 'pilot' && g.input.device === 'keyboard' && g.settings.collHold !== false;
+    const lvOn = g.seat === 'pilot' && g.input.device === 'keyboard';
     this.el['lever-mark'].classList.toggle('hidden', !lvOn);
-    if (lvOn) this.el['lever-mark'].style.top = (50 - (g.input.lever || 0) * 50).toFixed(1) + '%';
+    if (lvOn) this.el['lever-mark'].style.top = (50 - (g.settings.collLever ? g.input.lever || 0 : (g.input.kb && g.input.kb.collective) || 0) * 50).toFixed(1) + '%';
     // Passagiere
     const pc = h.passengers.length;
     this.el.pax.innerHTML = h.spec.capacity ? `<span class="lbl">KABINE</span> ${pc}/${h.spec.capacity}` : `<span class="lbl">RAKETEN</span> ${h.rockets ?? 0}` + (h.spec.pilotGuns ? ` <span class="lbl">MINIGUN</span> ${h.pgAmmo ?? 0}` : '');

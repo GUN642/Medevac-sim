@@ -346,6 +346,12 @@ export class Helicopter {
 
     // Schub (Kollektiv als Steig-/Sinkratenvorgabe)
     let vyT = ctl.collective >= 0 ? ctl.collective * S.climbRate : ctl.collective * S.sinkRate;
+    // Höhe halten (Tastatur, kein Kollektiv): Sollhöhe merken und sanft darauf zurückregeln
+    if (ctl.altHold && !this.contact && this.engineOn && !this.downed) {
+      // erst Steig-/Sinkrate abbauen, dann die erreichte Höhe festhalten
+      if (this.holdY == null && Math.abs(this.vel.y) < 0.6) this.holdY = this.pos.y;
+      vyT = this.holdY == null ? 0 : clamp((this.holdY - this.pos.y) * 0.7, -2.5, 2.5);
+    } else this.holdY = null;
     if (this.contact && ctl.collective < 0.08) vyT = -3;
     else if (assist && vyT < 0 && this.agl < 22) vyT = Math.max(vyT, -1.5 - this.agl * 0.6); // Landehilfe: bremst die hohe Sinkrate bodennah rechtzeitig ab
     if (this.pos.y > 2400) vyT = Math.min(vyT, 0);

@@ -428,7 +428,7 @@ const EN = {
   // ------------------------------------------------------------ Notlandung / Personnel Recovery / technische Störungen
   'Kollektiv mittig (Höhe halten)': 'Collective centre (hold altitude)', 'Maus-Steuerknüppel zentrieren': 'Centre mouse stick', 'Kollektiv-Hebel': 'Collective lever',
   'Maussteuerung: Knüppel federt langsam zur Mitte zurück (sonst bleibt er stehen; zentrieren mit mittlerer Maustaste)': 'Mouse flying: stick slowly springs back to centre (otherwise it stays put; centre with the middle mouse button)',
-  'Tastatur: Kollektiv als Hebel – bleibt stehen, Steigen/Sinken nur antippen (rastet bei „Höhe halten“ ein, V = Mitte)': 'Keyboard: collective as a lever – stays put, just tap climb/descend (clicks in at “hold altitude”, V = centre)',
+  'Tastatur: Kollektiv als Hebel – bleibt stehen, Steigen/Sinken nur antippen (sonst: nur solange gehalten, ohne Taste wird die Höhe gehalten)': 'Keyboard: collective as a lever – stays put, just tap climb/descend (otherwise: only while held, altitude is held with no key)',
   'Notlandung nach Beschuss – Maschine nicht mehr flugfähig': 'Forced landing after enemy fire – aircraft no longer airworthy',
   'Notlandung – technischer Defekt': 'Forced landing – technical failure',
   'Triebwerksbrand – Maschine in der Luft explodiert!': 'Engine fire – the aircraft exploded in flight!',

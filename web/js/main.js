@@ -1005,8 +1005,7 @@ class Game {
     bind('set-mouse-fly', 'mouseFly', Boolean);
     bind('set-mouse-inv', 'mouseFlyInvert', Boolean);
     bind('set-mouse-recenter', 'mouseRecenter', Boolean);
-    if (s.collHold === undefined) s.collHold = true;
-    bind('set-collhold', 'collHold', Boolean);
+    bind('set-collhold', 'collLever', Boolean);
     if (s.gyroSens == null) s.gyroSens = 1;
     bind('set-gyro', 'gyro', Boolean, (v) => { if (v) this.input.requestGyro(); document.body.classList.toggle('gyro-on', !!v); });
     bind('set-gyro-sens', 'gyroSens', Number);
