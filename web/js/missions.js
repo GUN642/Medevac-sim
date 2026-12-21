@@ -1434,7 +1434,7 @@ export class Missions {
     const what = X ? X.what : m.type === 'auto' ? `Autorotation: ${D.dist ?? '–'} m neben der Mitte, ${D.vy ?? '–'} m/s beim Aufsetzen` : m.type === 'sling' ? (SLING_DONE[m.sling.kind] || 'Außenlast geliefert') + (m.sling.dmg ? ` (Last ${Math.round(m.sling.dmg)} % beschädigt)` : '') : m.type === 'winch' ? `${m.count} ${m.count === 1 ? 'Person' : 'Personen'} gerettet` : m.type === 'medevac' ? `${m.count} Verwundete gerettet` : m.type === 'csar' ? `${m.count} ${m.count === 1 ? 'Pilot' : 'Besatzungsmitglieder'} gerettet` : `${m.count} Soldaten verbracht`;
     const result = {
       title: 'AUFTRAG ERFÜLLT',
-      score,
+      score, type: m.type, secs: Math.round(elapsed), hot: !!m.hot, drill: m.drillId,
       lines: [
         [what, `+${Math.round(base * mult)}`],
         m.hot ? ['Heiße LZ', '×1,5'] : null,

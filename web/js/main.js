@@ -19,6 +19,7 @@ import { Music } from './music.js';
 import { CHANGELOG, LATEST, seenId, markSeen, unseen, renderChangelog } from './changelog.js';
 import { WeatherSys } from './weather.js';
 import { Career } from './career.js';
+import { Records } from './records.js';
 import { Mounts } from './mounts.js';
 import { Vehicles } from './vehicles.js';
 import { Tutorial } from './tutorial.js';
@@ -58,6 +59,7 @@ class Game {
     setLang(this.settings.lang);
     this.stats = PF.loadStats();
     this.career = new Career(this);
+    this.records = new Records(this);
     this.state = 'loading';
     this.time = 0;
     this.role = 'solo';      // 'solo' | 'host' | 'client'
@@ -878,6 +880,7 @@ class Game {
     this.tutorial = new Tutorial(this);
     on('btn-tutorial', () => this.tutorial.open(0));
     on('btn-changelog', () => this.showChangelog(false));
+    on('btn-records', () => { this.records.render($('records-body')); this.openPanel('records'); $('records-body').scrollTop = 0; });
     on('btn-changelog-all', () => this.showChangelog(false));
     on('btn-map', () => this.openMapList());
     on('btn-time', () => {
@@ -1505,12 +1508,16 @@ class Game {
   }
 
   onMissionResult(r, m, info = {}) {
+    const W = this.weatherSys && this.weatherSys.cur;
+    info = { ...info, night: this.nightSys.night, badWeather: !!(W && (W.thunder || W.snow > 0.5 || W.fog > 4)) || (this.storm || 0) > 0.35 || (this.heli.ice || 0) > 0.3 };
     // Karriere: Einsatztag, Beförderung, Auszeichnungen
     if (this.career.on && this.role !== 'client') {
-      const W = this.weatherSys && this.weatherSys.cur;
-      const extra = this.career.onResult(r, m, { ...info, night: this.nightSys.night, badWeather: !!(W && (W.thunder || W.snow > 0.5 || W.fog > 4)) || (this.storm || 0) > 0.35 });
+      const extra = this.career.onResult(r, m, info);
       r = { ...r, lines: r.lines.concat(extra) };
     }
+    // Persönliche Bestwerte und Abzeichen (jeder Modus)
+    const rec = this.records.onResult(r, info);
+    if (rec.length) r = { ...r, lines: r.lines.concat(rec) };
     this.hud.showResult(r);
     this.stats.score += r.score || 0;
     this.stats.missions++;
@@ -1523,6 +1530,7 @@ class Game {
     if (h === this.heli) {
       this.stats.losses++;
       this.career.onLoss();
+      this.records.onCrash();
       this.saveStats();
       if (!h.quietWreck) this.radio(`MAYDAY, MAYDAY! ${h.spec.callsign}${this.helis.length > 1 ? ' #' + (h.index + 1) : ''} stürzt ab!`, h.spec.callsign, true, true);
       this.crashAt = this.time;
@@ -1640,6 +1648,7 @@ class Game {
         if (a.startsWith('dpad-')) continue;
         if (a === 'pause' && !$('changelog').classList.contains('hidden')) { this.closePanel('changelog'); continue; }
         if (a === 'pause' && !$('maps').classList.contains('hidden')) { this.closePanel('maps'); continue; }
+        if (a === 'pause' && !$('records').classList.contains('hidden')) { this.closePanel('records'); continue; }
         if (a === 'pause' && this.state === 'paused') { this.pause(false); continue; }
         if (a === 'crew' && this.hud.crewOpen) { this.hud.toggleCrew(false); continue; }
         if (this.state !== 'playing') continue;
@@ -1734,7 +1743,7 @@ class Game {
   }
 
   topOverlay() {
-    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'maps', 'changelog', 'help', 'lobby', 'pause', 'briefing', 'menu'];
+    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'maps', 'changelog', 'records', 'help', 'lobby', 'pause', 'briefing', 'menu'];
     for (const id of ids) { const e = $(id); if (e && !e.classList.contains('hidden')) return e; }
     return null;
   }

@@ -11,11 +11,13 @@ export const CHANGELOG = [
       'Neue Karte „Sardinien – Waldbrand“: Gallura im Hochsommer mit Granithügeln, Macchia, Korkeichen und Pinien, Buchten, Steilküsten, Lagune und Stausee. Hauptaufgabe ist die Waldbrandbekämpfung mit dem Löschwasserbehälter – Wasser aus Meer, Lagune oder Stausee schöpfen und über dem Brand abwerfen; weithin sichtbare Rauchsäulen, das Feuer breitet sich aus. Dazu Rettungsflüge, Löschtrupps absetzen, Suche und Erkundung. Mit CH-47, UH-60, NH90, H145 und Mi-8.',
       'Höhe halten jetzt auch mit Controller und Touchscreen: Steht das Kollektiv (rechter Stick bzw. linker Touch-Stick) in der Mitte, hält der Hubschrauber die erreichte Höhe – auch im Vorwärtsflug.',
       'Mehrspieler: Steht der andere Hubschrauber schon an der Aufnahme und hat Platz für alle, bekommt der zweite Pilot einen eigenen Auftrag (Begleitschutz bzw. bereithalten) statt doppelt zu landen. Nach Verbindungsabbruch gibt es einen Knopf „Wieder verbinden“.',
+      'Neu im Hauptmenü: „Bestwerte & Abzeichen“ – Bestwert und Bestzeit je Auftragsart, Serien ohne Absturz/Schaden und 16 Abzeichen mit Fortschrittsanzeige. Gilt in jedem Modus, auch im Mehrspieler; neue Rekorde erscheinen direkt im Auftragsergebnis.',
     ],
     en: [
       'New map “Sardinia – Wildfire”: Gallura in high summer with granite hills, maquis, cork oaks and pines, bays, cliffs, a lagoon and a reservoir. The main task is wildfire fighting with the underslung bucket – scoop water from the sea, the lagoon or the reservoir and drop it on the fire; smoke columns are visible from afar and the fire spreads. Plus rescue flights, inserting fire crews, search and reconnaissance. With CH-47, UH-60, NH90, H145 and Mi-8.',
       'Altitude hold now also with controller and touch screen: with the collective (right stick or left touch stick) centred, the helicopter holds its altitude – also in forward flight.',
       'Multiplayer: if the other helicopter is already at the pickup with room for everyone, the second pilot gets their own task (escort or stand by) instead of landing too. After a lost connection there is a RECONNECT button.',
+      'New in the main menu: “Records & Badges” – best score and best time per mission type, streaks without crash/damage and 16 badges with progress. Works in every mode, multiplayer included; new records show up right in the mission result.',
     ],
   },
   {
