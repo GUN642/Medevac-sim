@@ -6,6 +6,15 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-21', date: '21.12.2026',
+    de: [
+      'Neue Karte „Sardinien – Waldbrand“: Gallura im Hochsommer mit Granithügeln, Macchia, Korkeichen und Pinien, Buchten, Steilküsten, Lagune und Stausee. Hauptaufgabe ist die Waldbrandbekämpfung mit dem Löschwasserbehälter – Wasser aus Meer, Lagune oder Stausee schöpfen und über dem Brand abwerfen; weithin sichtbare Rauchsäulen, das Feuer breitet sich aus. Dazu Rettungsflüge, Löschtrupps absetzen, Suche und Erkundung. Mit CH-47, UH-60, NH90, H145 und Mi-8.',
+    ],
+    en: [
+      'New map “Sardinia – Wildfire”: Gallura in high summer with granite hills, maquis, cork oaks and pines, bays, cliffs, a lagoon and a reservoir. The main task is wildfire fighting with the underslung bucket – scoop water from the sea, the lagoon or the reservoir and drop it on the fire; smoke columns are visible from afar and the fire spreads. Plus rescue flights, inserting fire crews, search and reconnaissance. With CH-47, UH-60, NH90, H145 and Mi-8.',
+    ],
+  },
+  {
     id: '2026-12-17', date: '17.12.2026',
     de: [
       'Tastatur (PC): Ohne Steigen/Sinken hält der Hubschrauber jetzt die Höhe – auch im Vorwärtsflug und in Kurven. Gestiegen oder gesunken wird nur, solange Leertaste/R bzw. Shift/F gehalten werden; je länger, desto schneller (sanft beginnend, volle Rate nach knapp 3 Sekunden). Beim Loslassen wird die Steig- oder Sinkrate abgebaut und die erreichte Höhe gehalten.',

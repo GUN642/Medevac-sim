@@ -208,6 +208,10 @@ const FIG_TYPES = {
   dlrg:     { uni: 0xc02a20, skin: 0xd8a882, hat: 'helmet', hatCol: 0xe8e8e8, pack: null, gun: null, vest: 0xe8d23a },
   crewF:    { uni: 0x5a5e58, skin: 0xd8a882, hat: 'flight', hatCol: 0x4a4e4a, pack: null, gun: null },
   vipF:     { uni: 0x2a2e38, skin: 0xe0b08a, hat: null, pack: null, gun: null },
+  // Sardinien: Corpo Forestale (oliv, gelber Helm), Vigili del Fuoco (dunkelblau, rote Helme), Brandverletzte
+  cfva:     { uni: 0x55603c, skin: 0xd2a07a, hat: 'helmet', hatCol: 0xe0c020, pack: 0x4a5236, gun: null, vest: 0xd8c43a },
+  vvf:      { uni: 0x1e2636, skin: 0xc99a70, hat: 'helmet', hatCol: 0xb5241c, pack: null, gun: null, vest: 0xd0c070 },
+  woundedS: { uni: 0x55603c, skin: 0xd2a07a, hat: 'band', hatCol: 0xeeeeee, pack: null, gun: null, blood: true },
   // Ukraine: eigene Truppen (Pixeltarn, gelbes Erkennungsband), Gegner (weißes Band)
   ua:       { uni: 0x5c6646, skin: 0xd8a882, hat: 'helmet', hatCol: 0x556040, pack: 0x4d553a, gun: 0x1d1d1d, vest: 0x4f5739, rifle: 'm4', tape: 0xf2d33a },
   ua2:      { uni: 0x5c6646, skin: 0xd2a07a, hat: 'helmet', hatCol: 0x556040, pack: 0x4d553a, gun: 0x3b2a1b, vest: 0x4f5739, rifle: 'ak', tape: 0xf2d33a },

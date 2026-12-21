@@ -220,6 +220,23 @@ export const THEMES = {
     sky: { top: 0x7d9ab8, horizon: 0xc9d0d4, fog: 0xc4cbcf, fogDensity: 0.0007, hemiSky: 0xdde3e8, hemiGround: 0x4a5640, hemi: 1.45, sun: 0xfff3e0, sunI: 2.0, clouds: 55 },
     dust: 0, gusts: 0.7,
   },
+  sardinia: {
+    id: 'sardinia', name: 'Sardinien – Waldbrand', country: 'Sardinien', sub: 'SARDINIEN · WALDBRANDBEKÄMPFUNG',
+    fobName: 'Elibase Forestale Riu Altu', helis: ['ch47', 'uh60', 'nh90', 'h145', 'mi8'], peaceful: true, fireMap: true,
+    missionWeights: [['fire', 46], ['medevac', 12], ['transport', 8], ['fastrope', 7], ['search', 7], ['resupply', 5], ['sling', 6], ['recon', 5], ['vip', 2], ['auto', 2]],
+    enemyName: 'Unbekannte', enemyFrom: 'Norden', enemyCover: 'Macchia', trees: 'Macchia', crashTrees: 'In die Macchia gestürzt!',
+    friend: () => (rand() < 0.5 ? 'cfva' : 'vvf'), enemy: () => 'civ',
+    wounded: 'woundedS', crew: 'crewF', player: 'cfva', pilot: 'crewF', sof: 'vvf', vip: 'vipF',
+    sofUnits: ['Squadra Antincendio Monti', 'Vigili del Fuoco, Distaccamento Olbia', 'Barracelli Padru', 'Protezione Civile Loiri'],
+    vips: [{ who: 'der Präsident der Region Sardinien', why: 'Lageerkundung im Brandgebiet' }, { who: 'der Einsatzleiter des Corpo Forestale', why: 'Erkundungsflug' }, { who: 'der Präfekt von Sassari', why: 'Krisenstabssitzung' }],
+    units: [
+      'Corpo Forestale, Stazione Monti', 'Vigili del Fuoco Olbia', 'Squadra Antincendio Padru', 'Protezione Civile Budoni',
+      'Barracelli Loiri', 'Carabinieri Porto San Paolo', 'Forestas, Cantiere Su Pranu', 'Croce Rossa Telti',
+    ],
+    aircraft: [{ kind: 'huey', name: 'AB 412 „Falco“', crew: 3, call: 'Falco 2' }],
+    sky: { top: 0x5b8fd6, horizon: 0xe2e2d8, fog: 0xdcd8c8, fogDensity: 0.00042, hemiSky: 0xf0ece0, hemiGround: 0x8a7a50, hemi: 1.3, sun: 0xfff2d8, sunI: 2.9, clouds: 5 },
+    dust: 1.2, dustCol: [0.82, 0.74, 0.58], gusts: 1.0,
+  },
   ukraine: {
     id: 'ukraine', name: 'Ukraine 2023', country: 'der Ukraine', sub: 'UKRAINE 2023 · DONBAS', fobName: 'Stabilisierungspunkt Sokil',
     helis: ['mi8', 'mi24'], lzStrikes: true,

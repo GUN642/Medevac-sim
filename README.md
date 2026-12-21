@@ -39,6 +39,16 @@ Im Hauptmenü wählen Sie mit **KARTE** das Einsatzgebiet und mit **HUBSCHRAUBER
 | **Vietnam 1968** | Dschungel, Reisfelder, Fluss, Hütten-Dörfer, Vietcong/NVA | UH-1D (10 Plätze, M60) |
 | **Afghanistan 2010** | Staubige Hochwüste mit Wadis, Flussoase mit Feldern und Pappeln, Lehmgehöfte (Qalats) mit Moscheen, schroffe Berge im Nordwesten, Außenposten (COP/PB) mit HESCO-Wällen, Taliban | UH-60 Black Hawk (11 Plätze, M240H), CH-47 Chinook (33 Plätze, M134-Miniguns, Tandemrotor), CH-53GS (36 Plätze, schwere M3M-MGs links, rechts und als Heckschütze auf der Rampe) |
 
+#### Sardinien – Waldbrand
+
+Sommer in der Gallura (Nordostküste Sardiniens): Granithügel mit dichter Macchia, Korkeichen und Pinien, Sandbuchten
+und Steilküsten, eine Lagune (Stagno) und ein Stausee, Dörfer mit Terrakottadächern und Nuraghen. Ein trockener
+Mistral weht. Hauptaufgabe ist die **Waldbrandbekämpfung**: Löschwasserbehälter („Bambi Bucket“) an der Elibase
+anschlagen, im Meer, in der Lagune oder im Stausee tief schweben, bis er voll ist, und über dem Brand unter 50 m
+abwerfen. Das Feuer breitet sich aus, wenn man zu lange braucht; die Rauchsäule ist weithin sichtbar. Dazu kommen
+Rettungsflüge für Verletzte, das Absetzen von Löschtrupps (auch per Abseilen), Suche nach Vermissten und
+Erkundungsflüge. Hubschrauber: CH-47, UH-60, NH90, H145, Mi-8 – Friedensbetrieb, ohne Feinde.
+
 #### Google 3D – Einsatzort frei wählbar
 
 Die Karte **Google 3D – Ort frei wählbar** öffnet eine Hybridkarte (Google-Luftbild mit Beschriftung). Die

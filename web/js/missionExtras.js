@@ -15,12 +15,22 @@ const fmtClock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(
 
 // ===================================================================== Löschwassereinsatz
 // Kriegsschauplätze: kein Löschen (dort fliegt man keine Löscheinsätze). Eintrag je Karte schaltet den Auftrag frei.
-const FIRE_TXT = {};
+const FIRE_TXT = {
+  sardinia: {
+    title: 'WALDBRAND – LÖSCHEINSATZ', unit: 'Corpo Forestale, Einsatzleitung (COP)',
+    what: (place) => rand.pick([
+      `Bei ${place} brennt die Macchia auf breiter Front – der Mistral treibt das Feuer auf die Häuser zu`,
+      `Waldbrand in der Korkeichen-Sughereta bei ${place} – die Bodentrupps kommen nicht heran`,
+      `Flächenbrand bei ${place}: Pinienwald und Weiden stehen in Flammen, Gehöfte sind bedroht`,
+      `Bei ${place} ist ein Feuer im trockenen Gras ausgebrochen und läuft den Hang hinauf`,
+    ]),
+  },
+};
 
 export const fire = {
   can(M) {
     const g = M.game, w = g.world;
-    if (T.peaceful || !FIRE_TXT[T.id] || !g.helis.some((h) => h.spec.capacity > 0)) return null;
+    if (!FIRE_TXT[T.id] || !g.helis.some((h) => h.spec.capacity > 0)) return null;
     for (let k = 0; k < 6; k++) {
       const water = w.findWater(rand, 1200, 5000, M.recentPts);
       if (!water) return null;
@@ -47,10 +57,12 @@ export const fire = {
     m.place = near;
     m.from = M.fobPoint(pad);
     m.to = { name: nm, short: nm, x: plan.x, z: plan.z, y: w.height(plan.x, plan.z), kind: 'fire', radius: 40 };
-    m.water = { x: plan.water.x, z: plan.water.z, name: 'Wasserentnahme' };
+    m.water = { x: plan.water.x, z: plan.water.z, name: 'Wasserentnahme', kind: w.waterKind ? w.waterKind(plan.water.x, plan.water.z) : 'Fluss/See' };
+    m.fireWhat = tx.what(near);
     const n = rand.int(3, 4);
     const pts = [];
-    for (let i = 0; i < 10; i++) { const a = rand() * Math.PI * 2, r = 4 + rand() * 26; pts.push([Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)]); }
+    const spread = T.fireMap ? 44 : 26;
+    for (let i = 0; i < 10; i++) { const a = rand() * Math.PI * 2, r = 4 + rand() * spread; pts.push([Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)]); }
     m.fire = { hp: n, max: n, drops: 0, pts, growT: 150 };
     m.count = 1;
     m.noSmoke = true;
@@ -62,12 +74,12 @@ export const fire = {
   describe(M, m, rows, { b, d }) {
     const w = M.game.world, tx = FIRE_TXT[T.id];
     rows.push(['Auftrag', 'Brandbekämpfung aus der Luft mit Außenlastbehälter („Bambi Bucket“)']);
-    rows.push(['Lage', tx.what(m.place), 'hot']);
+    rows.push(['Lage', m.fireWhat || tx.what(m.place), 'hot']);
     rows.push(['Brandstelle', `${m.to.name} · Planquadrat ${w.gridRef(m.to.x, m.to.z)} · ${fmtBearing(bearing(w.fob.x, w.fob.z, m.to.x, m.to.z))} · ${fmtDist(dist2(w.fob.x, w.fob.z, m.to.x, m.to.z))}`]);
-    rows.push(['Wasserentnahme', `Fluss/See bei Planquadrat ${w.gridRef(m.water.x, m.water.z)} · ${fmtDist(dist2(m.water.x, m.water.z, m.to.x, m.to.z))} vom Brand`]);
+    rows.push(['Wasserentnahme', `${m.water.kind || 'Fluss/See'} bei Planquadrat ${w.gridRef(m.water.x, m.water.z)} · ${fmtDist(dist2(m.water.x, m.water.z, m.to.x, m.to.z))} vom Brand`]);
     rows.push(['Ablauf', `Behälter an Pad ${m.from.pad.name} anschlagen, über dem Wasser tief schweben bis er voll ist, über dem Brand unter 50 m – er öffnet automatisch. Ca. ${m.fire.max} Abwürfe nötig.`]);
     rows.push(['Hinweis', 'Das Feuer breitet sich aus, wenn Sie zu lange brauchen']);
-    return `„${M.game.callsign}, hier ${m.unit}. ${tx.what(m.place)}. Wir brauchen Löschwasser aus der Luft – der Behälter steht bei Pad ${m.from.pad.name}.“`;
+    return `„${M.game.callsign}, hier ${m.unit}. ${m.fireWhat || tx.what(m.place)}. Wir brauchen Löschwasser aus der Luft – der Behälter steht bei Pad ${m.from.pad.name}.“`;
   },
 
   accept(M, m) {
@@ -81,6 +93,17 @@ export const fire = {
     const e = M.game.effects, F = m.fire;
     if (!F) return;
     const em = m.fireEm || (m.fireEm = []);
+    // Waldbrand: weithin sichtbare Rauchsäule, solange es brennt
+    if (T.fireMap && F.hp > 0 && !m.colEm) {
+      const y = Math.max(0, M.game.world.height(m.to.x, m.to.z));
+      m.colEm = e.addEmitter({ type: 'smoke', x: m.to.x, y: y + 6, z: m.to.z, c: [0.42, 0.38, 0.33], rate: 3.5, acc: 0, size: [14, 85], life: 26, rise: 9, alpha: 0.6 });
+      m.emitters.push(m.colEm);
+    } else if (m.colEm && F.hp <= 0) {
+      e.removeEmitter(m.colEm);
+      const i = m.emitters.indexOf(m.colEm);
+      if (i >= 0) m.emitters.splice(i, 1);
+      m.colEm = null;
+    }
     const want = clamp(F.hp * 2 + 1, 0, F.pts.length);
     const y0 = (x, z) => Math.max(0, M.game.world.height(x, z));
     while (em.length < want && F.hp > 0) {

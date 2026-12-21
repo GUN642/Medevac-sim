@@ -1492,7 +1492,7 @@ export class Missions {
   // ------------------------------------------------------------ Netzwerk (Client-Spiegel)
   toNet() {
     const m = this.current;
-    const skip = new Set(['wreck', 'emitters', 'boat', 'fireEm']);
+    const skip = new Set(['wreck', 'emitters', 'boat', 'fireEm', 'colEm']);
     return {
       m: m ? JSON.parse(JSON.stringify(m, (k, v) => (skip.has(k) ? undefined : v))) : null,
       phase: this.phase, nextTimer: this.nextTimer, offers: this.offerInfo(),
@@ -1518,7 +1518,7 @@ export class Missions {
       if (this.phase === 'briefing') { g.hud.showBriefing(m, this.describe(m)); g.audio.radio(); }
     } else {
       const m = old;
-      const keep = { emitters: m.emitters, wreck: m.wreck, mirrorSmoke: m.mirrorSmoke, mirrorStrobe: m.mirrorStrobe, fireEm: m.fireEm };
+      const keep = { emitters: m.emitters, wreck: m.wreck, mirrorSmoke: m.mirrorSmoke, mirrorStrobe: m.mirrorStrobe, fireEm: m.fireEm, colEm: m.colEm };
       Object.assign(m, d.m, keep);
       if (m.wreckInfo && !m.wreck) this.buildWreck(m);
       if (this.phase !== 'briefing') g.hud.hideBriefing();

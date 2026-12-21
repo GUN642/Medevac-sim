@@ -9,6 +9,7 @@ import { AfghanWorld } from './worldAfg.js';
 import { FloodWorld } from './worldFlood.js';
 import { MaliWorld } from './worldMali.js';
 import { NorwayWorld } from './worldNorway.js';
+import { SardiniaWorld } from './worldSardinia.js';
 import { GoogleWorld } from './worldGoogle.js';
 import { MapPicker, loadCfg, userIonToken, setUserIonToken, googleKey, setGoogleKey } from './gmap.js';
 import { VrView } from './vr.js';
@@ -151,7 +152,7 @@ class Game {
     }
 
     await this.step('Erzeuge Gelände …', 10);
-    this.world = T.real ? new GoogleWorld(this.scene, wq, this.renderer, g3d) : T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
+    this.world = T.real ? new GoogleWorld(this.scene, wq, this.renderer, g3d) : T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'sardinia' ? new SardiniaWorld(this.scene, wq, 1987) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
     if (T.real) {
       this.world.game = this;
       try { await this.world.ready((t, p) => this.step(t, p)); } catch (e) {
@@ -168,17 +169,17 @@ class Game {
     applyWaterEnv(this.world.water);
     // Grasbüschel im Nahbereich (nicht im Schnee, nicht bei niedriger Qualität)
     if (q !== 'low' && !T.snow && !T.real) {
-      const dry = T.id === 'afghanistan' || T.id === 'mali';
+      const dry = T.id === 'afghanistan' || T.id === 'mali' || T.id === 'sardinia';
       this.grass = new GrassField(this.scene, this.world, { radius: q === 'high' ? 75 : 55, step: q === 'high' ? 1.7 : 2.1, density: dry ? 0.4 : 0.95, tint: dry ? [1.4, 1.3, 0.95] : [1.2, 1.4, 1.0] });
     }
     // Felsen und Büsche im Umkreis der Kamera
     if (!minimal && !T.real) {
-      const COVER = { vietnam: [0.006, 0.5, [0.9, 1.0, 0.85]], afghanistan: [0.03, 0.12, [1.25, 1.05, 0.8]], mali: [0.02, 0.28, [1.35, 1.0, 0.7]], ukraine: [0.004, 0.18, [0.9, 1.0, 0.75]], flood: [0.004, 0.2, [0.85, 1.0, 0.75]], norway: [0.025, 0, [1, 1, 1]] }[T.id] || [0.01, 0.2, [1, 1, 1]];
+      const COVER = { vietnam: [0.006, 0.5, [0.9, 1.0, 0.85]], afghanistan: [0.03, 0.12, [1.25, 1.05, 0.8]], mali: [0.02, 0.28, [1.35, 1.0, 0.7]], ukraine: [0.004, 0.18, [0.9, 1.0, 0.75]], flood: [0.004, 0.2, [0.85, 1.0, 0.75]], sardinia: [0.03, 0.55, [0.85, 0.95, 0.7]], norway: [0.025, 0, [1, 1, 1]] }[T.id] || [0.01, 0.2, [1, 1, 1]];
       const rc = new THREE.Color(this.world.rockColor || 0x6e665a);
       this.cover = new GroundCover(this.scene, this.world, {
         radius: q === 'high' ? 480 : q === 'medium' ? 360 : 240, step: q === 'low' ? 11 : 9,
         rock: COVER[0], bush: COVER[1], bushCol: COVER[2], rockCol: [rc.r * 1.1, rc.g * 1.1, rc.b * 1.1], shadows: q === 'high',
-        rockMax: T.id === 'afghanistan' || T.id === 'norway' ? 2.2 : 1.3, bushSize: T.id === 'vietnam' ? 1.5 : 1,
+        rockMax: T.id === 'afghanistan' || T.id === 'norway' || T.id === 'sardinia' ? 2.2 : 1.3, bushSize: T.id === 'vietnam' ? 1.5 : 1,
       });
     }
     await this.step('Effekte …', 60);
@@ -1118,7 +1119,7 @@ class Game {
       b.className = 'map-item' + (id === T.id ? ' primary on' : '');
       const helis = th.helisLabel || (th.helis || []).map((t) => (HELI_TYPES[t] ? HELI_TYPES[t].short : t)).join(' · ');
       const g3 = th.real ? loadCfg() : null;
-      b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? '<span>Katastropheneinsatz</span> · ' : ''}${g3 ? '<span class="g3-at"></span> · ' : ''}<span></span></span>`;
+      b.innerHTML = `<span class="map-name"><span></span>${id === T.id ? ' <span>✓</span>' : ''}</span><span class="map-info">${th.peaceful ? `<span>${th.fireMap ? 'Waldbrandbekämpfung' : 'Katastropheneinsatz'}</span> · ` : ''}${g3 ? '<span class="g3-at"></span> · ' : ''}<span></span></span>`;
       b.querySelector('.map-name span').textContent = th.name;
       b.querySelector('.map-info span:last-child').textContent = tr(helis);
       if (g3) b.querySelector('.g3-at').textContent = g3.startName;
