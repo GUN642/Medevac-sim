@@ -21,6 +21,7 @@ import { WeatherSys } from './weather.js';
 import { Career } from './career.js';
 import { Records } from './records.js';
 import { Startup } from './startup.js';
+import { WxHazards } from './wxHazards.js';
 import { SCHOOL } from './missionExtras.js';
 import { Mounts } from './mounts.js';
 import { Vehicles } from './vehicles.js';
@@ -208,6 +209,7 @@ class Game {
     this.comms = new Comms(this);
     this.music = new Music(this);
     this.weatherSys = new WeatherSys(this);
+    this.wx = new WxHazards(this);
     this.audio.setVolume(this.settings.volume);
     this.tr = netTransport();
     await this.step('Bereite FOB vor …', 85);
@@ -2055,6 +2057,7 @@ class Game {
     }
     if (this.fobAttack) warnings.push({ text: 'FOB WIRD ANGEGRIFFEN', level: 'warn' });
     if ((this.storm || 0) > 0.35) warnings.push({ text: 'SANDSTURM – SICHT EINGESCHRÄNKT', level: 'warn' });
+    if (this.seat !== 'foot') this.wx.warnings(this.heli, warnings);
     const wx = this.weatherSys && this.weatherSys.cur;
     if (wx && wx.thunder) warnings.push({ text: 'GEWITTER – STURMBÖEN', level: 'warn' });
     else if (wx && wx.snow > 0.5) warnings.push({ text: 'SCHNEESCHAUER – SICHT EINGESCHRÄNKT', level: 'warn' });
@@ -2078,6 +2081,8 @@ class Game {
     if (this.grass) this.grass.update(this.time, this.camera);
     if (this.cover) this.cover.update(this.camera);
     this.updateWeather(dt);
+    if (this.state === 'playing') this.wx.update(dt);
+    $('frost').style.opacity = this.seat === 'pilot' && this.camMode === 'cockpit' ? Math.min(0.85, this.wx.frostLevel() * 1.1).toFixed(2) : '0';
     this.updateCamera(dt);
     // Google 3D: großer Sichtbereich – Nahebene in der Außenansicht weiter weg (genauere Tiefe, kein Flimmern)
     if (T.real) {

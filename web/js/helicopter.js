@@ -285,7 +285,7 @@ export class Helicopter {
     const ground = world.groundHeight(this.pos.x, this.pos.z);
     this.agl = Math.max(0, this.gearClearance(world));
     const ge = 1 + 0.13 * clamp(1 - this.agl / (S.rotorRadius * 1.5), 0, 1);   // Bodeneffekt bis ca. 1 Rotordurchmesser
-    const power = (this.engineOn ? 1 : 0.58) * (this.hp < 25 ? 0.87 : 1);
+    const power = (this.engineOn ? 1 : 0.58) * (this.hp < 25 ? 0.87 : 1) * (1 - 0.35 * (this.ice || 0));   // Vereisung kostet Leistung
     const Tmax = S.maxThrust * ge * power * this.rpm * this.rpm;
 
     // Lage
@@ -394,6 +394,8 @@ export class Helicopter {
       a.y += Math.sin(t * 2.3) * Math.sin(t * 0.9 + 3) * 1.4 * gs * sizeK;
       this.gustLevel = gs;
     }
+    // Wetter: Böen in Bodennähe, Gewitterzellen (aus wxHazards.js)
+    if (this.wxA && !this.contact) a.add(this.wxA);
     // Fallwinde und Verwirbelungen an Gipfel-Landezonen
     const pk = !this.contact && world.peakNear ? world.peakNear(this.pos.x, this.pos.z) : null;
     if (pk && this.pos.y < pk.y + 90) {

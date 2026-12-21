@@ -188,7 +188,7 @@ export const THEMES = {
   },
   norway: {
     id: 'norway', name: 'Norwegen – Arktis-Übung', country: 'Nordnorwegen', sub: 'NORWEGEN · ARKTIS-ÜBUNG', fobName: 'Flugplatz Bardufoss',
-    helis: ['ch53f', 'nh90s', 'h145'], peaceful: true, snow: true, daylight: true,
+    helis: ['ch53f', 'nh90s', 'h145'], peaceful: true, snow: true, daylight: true, icing: true,
     missionWeights: [['medevac', 18], ['ship', 20], ['transport', 9], ['resupply', 8], ['insert', 6], ['exfil', 6], ['csar', 5], ['recon', 4], ['vip', 4], ['sling', 12], ['auto', 5], ['fastrope', 9], ['search', 12]],
     enemyName: 'Übungsgegner', enemyFrom: 'Norden', enemyCover: 'Wald', trees: 'Fichten', crashTrees: 'In die Fichten gestürzt!',
     friend: () => (rand() < 0.55 ? 'bwW' : 'noW'), enemy: () => 'noW',
