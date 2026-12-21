@@ -138,7 +138,8 @@ Bei Wind treffen in Bodennähe plötzliche Böen den Hubschrauber. Bei Gewitter 
 (dunkle Wolke mit Regenvorhang, auf der Karte rot) – darin Sturmböen, Fallwinde und Blitzeinschläge. In Norwegen
 setzt der Rotor im Schnee in der Höhe Eis an und verliert Leistung; tiefer fliegen taut ihn ab.
 Optional (Einstellungen → Anlassverfahren) steht der Hubschrauber kalt auf dem Pad und wird per Checkliste
-hochgefahren – mit Ⓐ / Enter weiter, jederzeit überspringbar.
+über eine Schalterleiste im Bild von oben nach unten hochgefahren (Batterie, Kraftstoffpumpe, Starter, Gas,
+Warnleuchten, Startfreigabe) – antippen/klicken oder Ⓐ / Enter, jederzeit überspringbar.
 
 ### Nachtflug
 
