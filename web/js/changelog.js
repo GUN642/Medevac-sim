@@ -13,6 +13,7 @@ export const CHANGELOG = [
       'Mehrspieler: Steht der andere Hubschrauber schon an der Aufnahme und hat Platz für alle, bekommt der zweite Pilot einen eigenen Auftrag (Begleitschutz bzw. bereithalten) statt doppelt zu landen. Nach Verbindungsabbruch gibt es einen Knopf „Wieder verbinden“.',
       'Neu im Hauptmenü: „Bestwerte & Abzeichen“ – Bestwert und Bestzeit je Auftragsart, Serien ohne Absturz/Schaden und 16 Abzeichen mit Fortschrittsanzeige. Gilt in jedem Modus, auch im Mehrspieler; neue Rekorde erscheinen direkt im Auftragsergebnis.',
       'Optionales Anlassverfahren (Einstellungen → Anlassverfahren): Der Hubschrauber steht kalt auf dem Pad, per Checkliste werden Batterie, Kraftstoffpumpe, Triebwerk (Turbine heult hoch) und Rotor hochgefahren, danach Startfreigabe vom Tower. Mit Ⓐ / Enter / Antippen weiter, jederzeit überspringbar.',
+      'Neu im Hauptmenü: Flugschule mit vier Übungen – Präzisions-Schwebeflug über Markierungskegeln, Hanglandung auf 6–13° Neigung, Außenlast und Autorotation. Der Fluglehrer gibt Hinweise und bewertet Genauigkeit und Ruhe; wer alle vier besteht, erhält das Abzeichen „Fluglehrer-Lob“.',
     ],
     en: [
       'New map “Sardinia – Wildfire”: Gallura in high summer with granite hills, maquis, cork oaks and pines, bays, cliffs, a lagoon and a reservoir. The main task is wildfire fighting with the underslung bucket – scoop water from the sea, the lagoon or the reservoir and drop it on the fire; smoke columns are visible from afar and the fire spreads. Plus rescue flights, inserting fire crews, search and reconnaissance. With CH-47, UH-60, NH90, H145 and Mi-8.',
@@ -20,6 +21,7 @@ export const CHANGELOG = [
       'Multiplayer: if the other helicopter is already at the pickup with room for everyone, the second pilot gets their own task (escort or stand by) instead of landing too. After a lost connection there is a RECONNECT button.',
       'New in the main menu: “Records & Badges” – best score and best time per mission type, streaks without crash/damage and 16 badges with progress. Works in every mode, multiplayer included; new records show up right in the mission result.',
       'Optional startup procedure (Settings → Startup procedure): the helicopter sits cold on the pad and you bring up battery, fuel pump, engine (turbine spools up) and rotor via a checklist, then get take-off clearance from the tower. Ⓐ / Enter / tap to advance, skippable at any time.',
+      'New in the main menu: flight school with four exercises – precision hover over marker cones, slope landing on a 6–13° incline, sling load and autorotation. The instructor gives tips and scores precision and steadiness; pass all four for the “Instructor’s praise” badge.',
     ],
   },
   {

@@ -336,12 +336,164 @@ export const search = {
   score(M, m) { return { base: m.count * 170, what: `${m.count === 1 ? 'Vermisste Person' : 'Beide Vermissten'} gefunden und gerettet`, hard: true }; },
 };
 
-export const EXTRA = { fire, fastrope, search };
+
+// ===================================================================== Flugschule: Schwebeflug und Hanglandung
+// (Außenlast und Autorotation der Flugschule nutzen die normalen Auftragsarten mit m.school)
+export const SCHOOL = [
+  { id: 'hover', name: 'Schwebeflug', desc: '20 s ruhig in 5–12 m Höhe über der Markierung schweben' },
+  { id: 'slope', name: 'Hanglandung', desc: 'Weich auf einer geneigten Fläche aufsetzen und 5 s stehen bleiben' },
+  { id: 'sling', name: 'Außenlast', desc: 'Last am Haken aufnehmen und präzise absetzen' },
+  { id: 'auto', name: 'Autorotation', desc: 'Nach Triebwerksausfall auf der Übungsfläche notlanden' },
+];
+const HOVER_T = 20, HOVER_R = 8, SLOPE_T = 5;
+
+export const train = {
+  can(M) {
+    const w = M.game.world;
+    if (M.school === 'hover') return w.findClearing(rand, 350, 1100, M.recentPts) || { x: w.fob.x + 400, z: w.fob.z, y: w.height(w.fob.x + 400, w.fob.z) };
+    // Hang: 6–13° Neigung, rundherum gleichmäßig (Kufen passen), kein Wald, an Land
+    let best = null, bs = 1e9;
+    for (let i = 0; i < 4000; i++) {
+      const a = rand() * Math.PI * 2, r = 450 + rand() * 2200;
+      const x = w.fob.x + Math.cos(a) * r, z = w.fob.z + Math.sin(a) * r;
+      if (Math.abs(x) > HALF - 300 || Math.abs(z) > HALF - 300) continue;
+      const y = w.height(x, z);
+      if (y < 4 || w.inForest(x, z) > 0.25) continue;
+      const n = w.normal(x, z), deg = Math.acos(clamp(n.y, -1, 1)) * 57.3;
+      if (deg < 6 || deg > 13) continue;
+      let dev = 0;
+      for (let k = 0; k < 6; k++) { const b = k / 6 * Math.PI * 2; dev += Math.abs(Math.acos(clamp(w.normal(x + Math.cos(b) * 7, z + Math.sin(b) * 7).y, -1, 1)) * 57.3 - deg); }
+      const sc = dev + Math.abs(deg - 9) * 0.5 + r / 1500;
+      if (sc < bs) { bs = sc; best = { x, z, y, deg: Math.round(deg) }; }
+      if (bs < 3 && i > 600) break;
+    }
+    return best;
+  },
+
+  gen(M, m, plan) {
+    const nm = m.school === 'hover' ? 'Schwebemarke' : 'Hangfläche';
+    m.title = m.school === 'hover' ? 'FLUGSCHULE – SCHWEBEFLUG' : 'FLUGSCHULE – HANGLANDUNG';
+    m.unit = 'Fluglehrer';
+    m.from = { name: nm, short: nm, x: plan.x, z: plan.z, y: plan.y, kind: 'drill', radius: HOVER_R };
+    m.to = m.from;
+    m.count = 1;
+    m.noSmoke = true;
+    m.hot = false; m.hotAt = null;
+    m.tr = { t: 0, err: 0, n: 0, deg: plan.deg || 0, heli: -1, vy: null, off: 0 };
+  },
+
+  describe(M, m, rows, { b, d }) {
+    const g = M.game, w = g.world;
+    rows.push(['Übung', m.school === 'hover' ? 'Präzisions-Schwebeflug' : `Hanglandung (${m.tr.deg}° Neigung)`]);
+    rows.push(['Ort', `${m.from.name} · Planquadrat ${w.gridRef(m.from.x, m.from.z)} · ${fmtBearing(b)} · ${fmtDist(d)} (orange Kegel)`]);
+    rows.push(['Vorgabe', m.school === 'hover' ? `Innerhalb der Kegel (${HOVER_R} m) in 5–12 m Höhe über Grund ruhig schweben, bis ${HOVER_T} s erreicht sind. Bewertet wird, wie ruhig und genau.`
+      : `Zwischen den Kegeln langsam aufsetzen (unter 1,5 m/s), ${SLOPE_T} s mit laufendem Triebwerk stehen bleiben. Nicht seitlich rutschen – mit dem Stick gegen den Hang halten.`]);
+    rows.push(['Bewertung', 'Punkte für Genauigkeit und Ruhe – die Übung zählt für das Abzeichen „Fluglehrer-Lob“']);
+    return `„${g.callsign}, hier Fluglehrer. ${m.school === 'hover' ? 'Heute üben wir Präzisionsschweben.' : 'Heute üben wir die Hanglandung.'} Fliegen Sie zur ${m.from.name}, Planquadrat ${w.gridRef(m.from.x, m.from.z)}.“`;
+  },
+
+  accept(M, m) { train.sync(M, m); },
+
+  // orange Markierungskegel (Host und Mitspieler)
+  sync(M, m) {
+    if (m.marks || !m.from) return;
+    const g = M.game, w = g.world, grp = new THREE.Group();
+    const mat = new THREE.MeshLambertMaterial({ color: 0xff7a18, emissive: 0x401800 });
+    const geo = new THREE.ConeGeometry(0.45, 1.1, 10);
+    const R = m.school === 'hover' ? HOVER_R : 7.5;
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, x = m.from.x + Math.cos(a) * R, z = m.from.z + Math.sin(a) * R;
+      const c = new THREE.Mesh(geo, mat); c.position.set(x, w.height(x, z) + 0.55, z); grp.add(c);
+    }
+    if (m.school === 'hover') {   // Stange mit Höhenmarken 5 m und 12 m
+      const y0 = w.height(m.from.x, m.from.z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 13, 6), new THREE.MeshLambertMaterial({ color: 0xeeeeee }));
+      pole.position.set(m.from.x + R + 3, y0 + 6.5, m.from.z); grp.add(pole);
+      for (const hy of [5, 12]) { const f = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.06), mat); f.position.set(m.from.x + R + 3.7, y0 + hy, m.from.z); grp.add(f); }
+    }
+    g.scene.add(grp);
+    m.marks = grp;
+  },
+
+  cleanup(M, m) {
+    if (!m.marks) return;
+    M.game.scene.remove(m.marks);
+    m.marks.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    m.marks = null;
+  },
+
+  target() { return 'from'; },
+  waypoint(M, h, m) { return { x: m.from.x, z: m.from.z, y: m.from.y, label: m.from.short, radius: HOVER_R, hoverY: m.school === 'hover' ? m.from.y + 8 : undefined }; },
+
+  update(M, dt) {
+    const g = M.game, m = M.current, R = m.tr;
+    for (const h of g.helis) {
+      if (h.crashed || !g.crews[h.index] || g.crews[h.index].pilot == null) continue;
+      if (R.heli >= 0 && R.heli !== h.index) continue;
+      const dd = dist2(h.pos.x, h.pos.z, m.from.x, m.from.z);
+      if (m.school === 'hover') {
+        const ok = dd < HOVER_R && !h.contact && h.agl > 5 && h.agl < 12 && h.speed < 2.5;
+        if (!ok) { if (R.t > 0 && dd < 40) R.off += dt; continue; }
+        if (R.heli < 0) { R.heli = h.index; g.radio('Fluglehrer: Gut – jetzt ruhig halten.', 'Fluglehrer'); M.changed(); }
+        R.t += dt; R.n += dt;
+        R.err += (dd / HOVER_R + Math.abs(h.agl - 8) / 4 + h.speed / 2.5) * dt;
+        if (R.t >= HOVER_T) {
+          R.q = clamp(1 - R.err / R.n / 1.6 - R.off / 30, 0, 1);
+          g.radio(`Fluglehrer: ${R.q > 0.75 ? 'Ausgezeichnet – wie festgenagelt!' : R.q > 0.45 ? 'Ordentlich geschwebt.' : 'Bestanden, aber noch recht unruhig.'}`, 'Fluglehrer');
+          M.complete();
+          return true;
+        }
+      } else {
+        if (h.contact && dd < 11 && h.engineOn) {
+          if (R.heli < 0) { R.heli = h.index; R.vy = Math.round(-(h.touchVy || 0) * 10) / 10; R.dist = Math.round(dd * 10) / 10; M.changed(); }
+          R.t += dt;
+          if (R.t >= SLOPE_T) {
+            R.q = clamp(1 - Math.max(0, R.vy - 0.6) / 2.4, 0, 1) * 0.7 + clamp(1 - R.dist / 11, 0, 1) * 0.3;
+            g.radio(`Fluglehrer: ${R.vy < 1 ? 'Sehr gefühlvoll aufgesetzt' : R.vy < 2 ? 'Sauber aufgesetzt' : 'Etwas hart'} am ${R.deg}°-Hang. ${R.q > 0.7 ? 'Prima!' : 'Bestanden.'}`, 'Fluglehrer');
+            M.complete();
+            return true;
+          }
+        } else if (R.heli === h.index) { R.heli = -1; R.t = 0; }
+      }
+    }
+    return true;
+  },
+
+  hud(M, h, m) {
+    const R = m.tr, line = m.title;
+    if (M.phase === 'briefing') return { line, step: 'Neuer Auftrag – Briefing bestätigen' };
+    if (M.phase !== 'active') return { line, step: '' };
+    const dd = dist2(h.pos.x, h.pos.z, m.from.x, m.from.z);
+    let step;
+    if (m.school === 'hover') {
+      if (dd > 60) step = `Zur ${m.from.short} fliegen (${fmtDist(dd)}) – orange Kegel`;
+      else if (h.contact || h.agl <= 5) step = `Höher – 5 bis 12 m (jetzt ${Math.round(h.agl)} m)`;
+      else if (h.agl >= 12) step = `Tiefer – 5 bis 12 m (jetzt ${Math.round(h.agl)} m)`;
+      else if (dd >= HOVER_R) step = 'Genauer über die Mitte der Kegel';
+      else if (h.speed >= 2.5) step = 'Ruhiger – fast stillstehen';
+      else step = `Schweben halten: ${Math.floor(R.t)} / ${HOVER_T} s`;
+      if (R.t > 0 && !step.startsWith('Schweben')) step += ` · ${Math.floor(R.t)} / ${HOVER_T} s`;
+    } else {
+      if (dd > 60) step = `Zur ${m.from.short} fliegen (${fmtDist(dd)}) – ${R.deg}° Hang`;
+      else if (!h.contact) step = dd > 11 ? 'Zwischen die Kegel – langsam, gegen den Hang halten' : `Langsam aufsetzen – Sinkrate ${Math.abs(h.vel.y).toFixed(1)} m/s`;
+      else step = `Stehen bleiben: ${Math.floor(R.t)} / ${SLOPE_T} s`;
+    }
+    return { line, step };
+  },
+
+  score(M, m) {
+    const R = m.tr, q = R.q ?? 0.5;
+    return { base: Math.round(300 + q * 500), what: m.school === 'hover' ? `Schwebeflug: Genauigkeit ${Math.round(q * 100)} %` : `Hanglandung ${R.deg}°: ${R.vy} m/s, ${R.dist} m neben der Mitte`, hard: m.school === 'slope' };
+  },
+};
+
+export const EXTRA = { fire, fastrope, search, train };
 
 // ===================================================================== Zusatzlagen
 export function genMods(M, m) {
   const g = M.game, w = g.world;
   m.mods = {};
+  if (m.school) return;
   // Zeitdruck: dringend operationsbedürftig
   if (['medevac', 'csar', 'search', 'winch'].includes(m.type) && rand() < 0.35) {
     const d = dist2(g.heli.pos.x, g.heli.pos.z, (m.approx || m.from).x, (m.approx || m.from).z) + dist2(m.from.x, m.from.z, m.to.x, m.to.z);

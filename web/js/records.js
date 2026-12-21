@@ -47,7 +47,7 @@ export class Records {
     t.n++;
     if (t.n > 1 && r.score > t.best) lines.push(['NEUER BESTWERT', `${TYPE_LABEL[type] || type}: ${r.score} Punkte (bisher ${t.best})`]);
     if (r.score > t.best) t.best = r.score;
-    if (r.secs > 0) {
+    if (r.secs > 0 && !r.school) {
       if (t.fast && r.secs < t.fast) lines.push(['NEUE BESTZEIT', `${fmt(r.secs)} (bisher ${fmt(t.fast)})`]);
       if (!t.fast || r.secs < t.fast) t.fast = r.secs;
     }
@@ -57,8 +57,8 @@ export class Records {
     if (info.dmg != null && info.dmg < 1) { s.clean++; s.bestClean = Math.max(s.bestClean, s.clean); } else if (info.dmg != null) s.clean = 0;
     if (r.hot) s.hot++;
     if (info.night) s.night++;
-    if (type === 'train' && r.drill && !s.school.includes(r.drill)) s.school.push(r.drill);
-    lines.push(...this.check({ secs: r.secs, badWeather: info.badWeather }));
+    if (r.school && r.passed && !s.school.includes(r.school)) s.school.push(r.school);
+    lines.push(...this.check({ secs: r.school ? 0 : r.secs, badWeather: info.badWeather }));
     this.save();
     return lines;
   }

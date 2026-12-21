@@ -137,7 +137,9 @@ td.cold { color: var(--green) !important; }
 .small-hint { font-size: 12px; opacity: 0.7; margin-top: 6px; text-align: center; }
 .small-hint span { display: none; }
 body:not(.touch):not(.pad) .small-hint .kb, body.pad .small-hint .gp, body.touch .small-hint .tc { display: inline; }
-#result { top: 30%; border-top-color: var(--green); width: min(420px, 90vw); }
+#result { top: 30%; border-top-color: var(--green); width: min(460px, 92vw); }
+#result th { white-space: normal; }
+#result td { text-align: right; }
 #result h2 { color: var(--green); }
 #result tr:last-child td, #result tr:last-child th { border-top: 1px solid rgba(216, 207, 168, 0.4); color: var(--amber); padding-top: 6px; }
 
@@ -432,6 +434,11 @@ body:not(.cycle) .cycle-only { display: none !important; }
 #brief-choices .brief-choice.on { opacity: 1; border-color: #ffd257; box-shadow: 0 0 0 1px #ffd257 inset; }
 
 /* Kartenauswahl als Liste */
+#pick-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; max-height: 62vh; overflow-y: auto; }
+#pick-list .map-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 8px 12px; }
+#pick-list .map-name { font-size: 16px; letter-spacing: 1px; }
+#pick-list .map-info { font-size: 12px; font-weight: normal; opacity: 0.75; letter-spacing: 0; text-transform: none; }
+#pick-list .pk-mark { color: #9fd08a; }
 #map-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
 #map-list .map-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; width: 100%; padding: 8px 12px; }
 #map-list .map-name { font-size: 16px; letter-spacing: 1px; }

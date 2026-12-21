@@ -110,6 +110,11 @@ export class Missions {
       for (const [t, wgt] of pool) { if ((x -= wgt) <= 0) { type = t; break; } }
     }
     if (noCabin || (anyGunship && rand() < 0.3)) type = (T.missionWeights || []).some(([t]) => t === 'convoy') && rand() < 0.5 ? 'convoy' : 'cas';
+    // Flugschule: gewählte Übung statt Zufallsauftrag
+    const school = this.school;
+    this.school = null;
+    if (school) type = school === 'sling' ? 'sling' : school === 'auto' ? 'auto' : 'train';
+    this.genSchool = school;
     // Bootstrupp: nur wenn es in Reichweite breites Wasser gibt
     const water = type === 'boat' ? w.findWater(rand, 2500, 5600, this.recentPts) : null;
     if (type === 'boat' && !water) type = 'medevac';
@@ -121,10 +126,13 @@ export class Missions {
     if (type === 'sling' && !g.helis.some((x) => x.spec.capacity > 0)) type = 'medevac';
     if (type === 'auto' && !g.crews.some((c) => c && c.pilot != null)) type = 'medevac';
     // neue Auftragsarten: nur wenn ein passender Ort gefunden wird
+    this.school = school;   // für can() der Flugschul-Übung
     const plan = EXTRA[type] ? EXTRA[type].can(this) : null;
+    this.school = null;
     if (EXTRA[type] && !plan) type = 'medevac';
     const hotChance = clamp(0.3 + this.count * 0.05, 0.3, 0.7);
     const m = {
+      school: this.genSchool && (type === 'train' || type === this.genSchool) ? this.genSchool : undefined,
       id: 'M' + this.count + '_' + Math.floor(rand() * 1e6), num: this.count, type,
       smoke: rand.pick(SMOKES), unit: rand.pick(T.units), boarded: 0, delivered: 0,
       smokePopped: {}, hotWarned: false, revealed: true, emitters: [],
@@ -335,6 +343,7 @@ export class Missions {
       m.approx = { x: site.x + Math.cos(a) * d, z: site.z + Math.sin(a) * d };
     }
     if (T.peaceful) { m.hot = false; m.hotAt = null; if (type === 'recon') m.title = 'LAGEERKUNDUNG'; }
+    if (m.school) { m.hot = false; m.hotAt = null; if (type !== 'train') { m.title = `FLUGSCHULE – ${type === 'sling' ? 'AUSSENLAST' : 'AUTOROTATION'}`; m.unit = 'Fluglehrer'; } }
     genMods(this, m);
     // merken, damit die nächsten Aufträge woanders hinführen
     this.recentTypes.push(type);
@@ -678,6 +687,7 @@ export class Missions {
   canBoard(h) {
     const m = this.current;
     if (!m || this.phase !== 'active' || !h || h.crashed || !h.onGround) return false;
+    if (['train', 'auto', 'sling', 'fire'].includes(m.type)) return false;   // Übungen und Außenlast: niemand steigt ein
     if (m.boarded >= m.count || this.game.heliLoad(h) >= h.spec.capacity) return false;
     return dist2(h.pos.x, h.pos.z, m.from.x, m.from.z) < this.boardRadius();
   }
@@ -1434,7 +1444,7 @@ export class Missions {
     const what = X ? X.what : m.type === 'auto' ? `Autorotation: ${D.dist ?? '–'} m neben der Mitte, ${D.vy ?? '–'} m/s beim Aufsetzen` : m.type === 'sling' ? (SLING_DONE[m.sling.kind] || 'Außenlast geliefert') + (m.sling.dmg ? ` (Last ${Math.round(m.sling.dmg)} % beschädigt)` : '') : m.type === 'winch' ? `${m.count} ${m.count === 1 ? 'Person' : 'Personen'} gerettet` : m.type === 'medevac' ? `${m.count} Verwundete gerettet` : m.type === 'csar' ? `${m.count} ${m.count === 1 ? 'Pilot' : 'Besatzungsmitglieder'} gerettet` : `${m.count} Soldaten verbracht`;
     const result = {
       title: 'AUFTRAG ERFÜLLT',
-      score, type: m.type, secs: Math.round(elapsed), hot: !!m.hot, drill: m.drillId,
+      score, type: m.school ? 'train' : m.type, secs: Math.round(elapsed), hot: !!m.hot, school: m.school, passed: !m.school || m.type !== 'auto' || (D && D.vy < 4.2 && D.dist < 300),
       lines: [
         [what, `+${Math.round(base * mult)}`],
         m.hot ? ['Heiße LZ', '×1,5'] : null,
@@ -1443,12 +1453,13 @@ export class Missions {
         ['Zeitbonus', `+${timeBonus}`],
         dmgBonus ? ['Ohne Schaden', `+${dmgBonus}`] : ['Schaden genommen', `${Math.round(dmg)} %`],
         ['Gesamt', `${score} Punkte`],
+        m.school ? ['Flugschule', !m.school || m.type !== 'auto' || (D && D.vy < 4.2 && D.dist < 300) ? 'BESTANDEN' : 'NICHT BESTANDEN – zu hart oder zu weit daneben'] : null,
       ].filter(Boolean),
     };
     g.onMissionResult(result, m, { dmg });
     if (g.net) g.net.send({ t: 'result', r: result });
     if (m.type === 'cas') g.radio(`${m.unit.split(',')[0]}: Feind zieht sich zurück – danke für die Unterstützung, ${g.callsign}!`, m.unit.split(',')[0]);
-    else if (m.type === 'fire') { /* Funkspruch kommt vom Einsatzleiter */ }
+    else if (m.type === 'fire' || m.school) { /* Funkspruch kommt vom Einsatzleiter bzw. Fluglehrer */ }
     else g.radio(LIFT.includes(m.type) || m.type === 'recon' || (m.type === 'ship' && m.variant === 'troop') ? `TOC: Gut gemacht, ${g.callsign}. Auftrag erledigt.` : `${m.to.kind === 'hospital' ? m.to.name : 'Lazarett'}: Danke, ${g.callsign}! Ihr habt Leben gerettet.`, 'TOC');
     this.retire(m);
     this.nextTimer = g.career && g.career.on && g.career.st.shiftN === 0 ? 25 : 7;   // nach einem Einsatztag kurze Ruhezeit
@@ -1492,7 +1503,7 @@ export class Missions {
   // ------------------------------------------------------------ Netzwerk (Client-Spiegel)
   toNet() {
     const m = this.current;
-    const skip = new Set(['wreck', 'emitters', 'boat', 'fireEm', 'colEm']);
+    const skip = new Set(['wreck', 'emitters', 'boat', 'fireEm', 'colEm', 'marks']);
     return {
       m: m ? JSON.parse(JSON.stringify(m, (k, v) => (skip.has(k) ? undefined : v))) : null,
       phase: this.phase, nextTimer: this.nextTimer, offers: this.offerInfo(),
@@ -1518,7 +1529,7 @@ export class Missions {
       if (this.phase === 'briefing') { g.hud.showBriefing(m, this.describe(m)); g.audio.radio(); }
     } else {
       const m = old;
-      const keep = { emitters: m.emitters, wreck: m.wreck, mirrorSmoke: m.mirrorSmoke, mirrorStrobe: m.mirrorStrobe, fireEm: m.fireEm, colEm: m.colEm };
+      const keep = { emitters: m.emitters, wreck: m.wreck, mirrorSmoke: m.mirrorSmoke, mirrorStrobe: m.mirrorStrobe, fireEm: m.fireEm, colEm: m.colEm, marks: m.marks };
       Object.assign(m, d.m, keep);
       if (m.wreckInfo && !m.wreck) this.buildWreck(m);
       if (this.phase !== 'briefing') g.hud.hideBriefing();
@@ -1529,6 +1540,7 @@ export class Missions {
     const m = this.current;
     if (!m) return;
     if (m.fire) EXTRA.fire.sync(this, m);
+    if (m.type === 'train') EXTRA.train.sync(this, m);
     if (m.type === 'sof') sof.mirror(this, m);
     for (const end of ['from', 'to']) {
       if (m.smokePopped[end] && !m.mirrorSmoke[end]) {

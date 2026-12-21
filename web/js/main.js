@@ -21,6 +21,7 @@ import { WeatherSys } from './weather.js';
 import { Career } from './career.js';
 import { Records } from './records.js';
 import { Startup } from './startup.js';
+import { SCHOOL } from './missionExtras.js';
 import { Mounts } from './mounts.js';
 import { Vehicles } from './vehicles.js';
 import { Tutorial } from './tutorial.js';
@@ -882,6 +883,7 @@ class Game {
     this.tutorial = new Tutorial(this);
     on('btn-tutorial', () => this.tutorial.open(0));
     on('btn-changelog', () => this.showChangelog(false));
+    on('btn-school', () => this.openSchool());
     on('btn-records', () => { this.records.render($('records-body')); this.openPanel('records'); $('records-body').scrollTop = 0; });
     on('btn-changelog-all', () => this.showChangelog(false));
     on('btn-map', () => this.openMapList());
@@ -1141,6 +1143,52 @@ class Game {
     this.openPanel('maps');
   }
 
+  // Auswahlliste (Flugschule, Hubschrauber): items = [{ name, info, on, done, pick }]
+  openPick(title, items) {
+    $('pick-title').textContent = title;
+    const box = $('pick-list');
+    box.innerHTML = '';
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.className = 'map-item' + (it.on ? ' primary on' : '') + (it.off ? ' off' : '');
+      b.disabled = !!it.off;
+      b.innerHTML = '<span class="map-name"><span></span><span class="pk-mark"></span></span><span class="map-info"><span></span></span>';
+      b.querySelector('.map-name span').textContent = it.name;
+      b.querySelector('.pk-mark').textContent = it.mark ? ' ' + it.mark : '';
+      b.querySelector('.map-info span').textContent = it.info || '';
+      b.addEventListener('click', (e) => { e.preventDefault(); this.closePanel('pick'); it.pick(); });
+      box.appendChild(b);
+    }
+    this.openPanel('pick');
+  }
+
+  // Flugschule: Übung wählen, startet sofort (laufender Auftrag wird abgebrochen)
+  openSchool() {
+    const done = this.records.s.school || [], cargo = this.helis.some((h) => h.spec.capacity > 0);
+    this.openPick('FLUGSCHULE', SCHOOL.map((x) => ({
+      name: x.name, info: x.id === 'sling' && !cargo ? 'Nur mit Transporthubschrauber' : x.desc, mark: done.includes(x.id) ? '✓' : '',
+      off: x.id === 'sling' && !cargo, pick: () => this.startSchool(x.id),
+    })));
+  }
+
+  startSchool(id) {
+    const M = this.missions;
+    const go = () => {
+      const m = M.current;
+      if (m) {
+        for (const h of this.helis) h.passengers = h.passengers.filter((p) => p.missionId !== m.id);
+        this.helis.forEach((h) => h.updatePassengerDisplay && h.updatePassengerDisplay());
+        M.retire(m);
+      }
+      M.offers = null; M.nextTimer = -1; M.school = id;
+      if (!this.started) { this.startGame(); return; }
+      this.startGame();
+      M.generate();
+    };
+    if (M.current && M.phase === 'active' && this.started) this.askConfirm('Laufenden Auftrag abbrechen und zur Flugschule?', go);
+    else go();
+  }
+
   // Kartenwahl: Welt wird neu erzeugt (Neuladen der Seite)
   cycleMap() {
     const ids = Object.keys(THEMES);
@@ -1203,6 +1251,7 @@ class Game {
     $('btn-start').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('off', ($('btn-start-foot').disabled = !!T.peaceful));
+    $('btn-school').classList.toggle('hidden', this.role === 'client');
     $('btn-host-foot').classList.toggle('hidden', !!T.peaceful);
     $('btn-mp').classList.toggle('hidden', false);
     $('btn-quit').classList.toggle('hidden', !this.started);
@@ -1654,6 +1703,7 @@ class Game {
         if (a === 'pause' && !$('changelog').classList.contains('hidden')) { this.closePanel('changelog'); continue; }
         if (a === 'pause' && !$('maps').classList.contains('hidden')) { this.closePanel('maps'); continue; }
         if (a === 'pause' && !$('records').classList.contains('hidden')) { this.closePanel('records'); continue; }
+        if (a === 'pause' && !$('pick').classList.contains('hidden')) { this.closePanel('pick'); continue; }
         if (a === 'pause' && this.state === 'paused') { this.pause(false); continue; }
         if (a === 'crew' && this.hud.crewOpen) { this.hud.toggleCrew(false); continue; }
         if (this.state !== 'playing') continue;
@@ -1750,7 +1800,7 @@ class Game {
   }
 
   topOverlay() {
-    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'maps', 'changelog', 'records', 'help', 'lobby', 'pause', 'briefing', 'menu'];
+    const ids = ['confirm', 'netlost', 'crashscreen', 'crew', 'binds', 'settings', 'maps', 'pick', 'changelog', 'records', 'help', 'lobby', 'pause', 'briefing', 'menu'];
     for (const id of ids) { const e = $(id); if (e && !e.classList.contains('hidden')) return e; }
     return null;
   }
