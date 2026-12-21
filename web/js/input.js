@@ -522,8 +522,8 @@ export class Input {
     if (this.mode === 'pilot') pilotFire = pilotFire || this.touch.fire || (!!this.held('pilot-gun') && !this.lockClick && (this.locked || !this.keys.has('Mouse0')));
 
     f.pitch = clamp(f.pitch, -1, 1); f.roll = clamp(f.roll, -1, 1); f.yaw = clamp(f.yaw, -1, 1); f.collective = clamp(f.collective, -1, 1);
-    // Tastatur ohne Steigen/Sinken: Höhe aktiv halten (kein Abdriften nach oben oder unten)
-    f.altHold = this.mode === 'pilot' && this.device === 'keyboard' && !kc && Math.abs(f.collective) < 0.02;
+    // Kollektiv in Mittelstellung (Tastatur ohne Taste, Stick bzw. Touch-Stick in der Mitte): Höhe aktiv halten
+    f.altHold = this.mode === 'pilot' && !kc && Math.abs(f.collective) < (this.device === 'keyboard' ? 0.02 : 0.04);
     this.flight = f;
     this.move = mv;
     this.fire = fire;

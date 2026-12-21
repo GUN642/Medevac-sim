@@ -9,9 +9,11 @@ export const CHANGELOG = [
     id: '2026-12-21', date: '21.12.2026',
     de: [
       'Neue Karte „Sardinien – Waldbrand“: Gallura im Hochsommer mit Granithügeln, Macchia, Korkeichen und Pinien, Buchten, Steilküsten, Lagune und Stausee. Hauptaufgabe ist die Waldbrandbekämpfung mit dem Löschwasserbehälter – Wasser aus Meer, Lagune oder Stausee schöpfen und über dem Brand abwerfen; weithin sichtbare Rauchsäulen, das Feuer breitet sich aus. Dazu Rettungsflüge, Löschtrupps absetzen, Suche und Erkundung. Mit CH-47, UH-60, NH90, H145 und Mi-8.',
+      'Höhe halten jetzt auch mit Controller und Touchscreen: Steht das Kollektiv (rechter Stick bzw. linker Touch-Stick) in der Mitte, hält der Hubschrauber die erreichte Höhe – auch im Vorwärtsflug.',
     ],
     en: [
       'New map “Sardinia – Wildfire”: Gallura in high summer with granite hills, maquis, cork oaks and pines, bays, cliffs, a lagoon and a reservoir. The main task is wildfire fighting with the underslung bucket – scoop water from the sea, the lagoon or the reservoir and drop it on the fire; smoke columns are visible from afar and the fire spreads. Plus rescue flights, inserting fire crews, search and reconnaissance. With CH-47, UH-60, NH90, H145 and Mi-8.',
+      'Altitude hold now also with controller and touch screen: with the collective (right stick or left touch stick) centred, the helicopter holds its altitude – also in forward flight.',
     ],
   },
   {
