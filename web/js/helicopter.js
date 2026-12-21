@@ -247,7 +247,7 @@ export class Helicopter {
     if (this.crashed) { this.updateCrashed(dt, world); this.animate(dt); return; }
 
     // Triebwerk / Rotor (ohne Triebwerk: Rotordrehzahl aus der Autorotation, siehe Schub)
-    if (this.engineOn) this.rpm = Math.min(1, this.rpm + dt * 0.3);
+    if (this.engineOn) this.rpm = Math.min(1, this.rpm + dt * (this.coldStart ? 0.13 : 0.3));   // Kaltstart: Rotor läuft langsamer hoch
 
     if (this.engineOn) {
       const burn = (FUEL.idleBurn + FUEL.thrustBurn * this.thrustFrac) * this.spec.burn * (T.real ? 0.45 : 1) + (this.leak ? this.leakRate || 0.5 : 0);

@@ -20,6 +20,7 @@ import { CHANGELOG, LATEST, seenId, markSeen, unseen, renderChangelog } from './
 import { WeatherSys } from './weather.js';
 import { Career } from './career.js';
 import { Records } from './records.js';
+import { Startup } from './startup.js';
 import { Mounts } from './mounts.js';
 import { Vehicles } from './vehicles.js';
 import { Tutorial } from './tutorial.js';
@@ -60,6 +61,7 @@ class Game {
     this.stats = PF.loadStats();
     this.career = new Career(this);
     this.records = new Records(this);
+    this.startup = new Startup(this);
     this.state = 'loading';
     this.time = 0;
     this.role = 'solo';      // 'solo' | 'host' | 'client'
@@ -1012,6 +1014,7 @@ class Game {
     bind('set-mouse-inv', 'mouseFlyInvert', Boolean);
     bind('set-mouse-recenter', 'mouseRecenter', Boolean);
     bind('set-collhold', 'collLever', Boolean);
+    bind('set-coldstart', 'coldStart', Boolean);
     if (s.gyroSens == null) s.gyroSens = 1;
     bind('set-gyro', 'gyro', Boolean, (v) => { if (v) this.input.requestGyro(); document.body.classList.toggle('gyro-on', !!v); });
     bind('set-gyro-sens', 'gyroSens', Number);
@@ -1252,6 +1255,7 @@ class Game {
     this.state = 'playing';
     this.last = performance.now();
     this.updateTouchVisibility();
+    if (!this.coldDone && this.seat !== 'foot' && !this.infantry) { this.coldDone = true; this.startup.begin(this.heli); }
     if (!this.started) {
       this.started = true;
       this.hud.radio(`${this.callsign}, hier TOC ${T.fobName}. Willkommen in ${T.country}. Halten Sie sich bereit.`, 'TOC');
@@ -1548,6 +1552,7 @@ class Game {
     if (!h || !h.crashed) return;
     if (this.owns(i)) {
       this.resetHeli(i);
+      if (i === this.myHeli && this.seat !== 'foot') this.startup.begin(this.helis[i]);
       this.radio(`TOC: Eine Ersatzmaschine steht auf Pad ${this.padFor(i).name} bereit${(this.world.parked || []).some((g) => g.visible) ? ' – oder nehmen Sie einen Reserve-Hubschrauber vom Abstellplatz' : ''}.`, 'TOC');
     } else if (this.role === 'host') this.net.sendTo(this.owner(i), { t: 'reset', i });
   }
@@ -1653,6 +1658,8 @@ class Game {
         if (a === 'crew' && this.hud.crewOpen) { this.hud.toggleCrew(false); continue; }
         if (this.state !== 'playing') continue;
       }
+      // Kaltstart: Bestätigen führt durch die Checkliste
+      if (a === 'confirm' && this.startup.active && this.seat === 'pilot' && !this.hud.mapOpen) { this.startup.advance(); continue; }
       // Lagekarte offen: Zoom mit +/− (Tastatur) bzw. L/R (Controller) statt Kamera/Sitzwechsel
       if (this.hud.mapOpen && ['cam-in', 'cam-out', 'seat-prev', 'seat-next', 'pad-r', 'wprev', 'wnext'].includes(a)) {
         this.hud.mapZoom(['cam-in', 'seat-next', 'pad-r', 'wnext'].includes(a) ? 1 : -1);
@@ -1902,6 +1909,7 @@ class Game {
     this.strikes.update(dt);
     const prevPhase = this.missions.phase;
     this.missions.update(dt);
+    this.startup.update(dt);
     this.recovery.update(dt);
     this.autoRespawn();
     if (this.role !== 'client' && prevPhase !== 'briefing' && this.missions.phase === 'briefing') this.units.refreshPatrols();
@@ -1915,7 +1923,7 @@ class Game {
         hh.fuel = Math.min(100, hh.fuel + FUEL.refuelRate * dt);
         hh.hp = Math.min(100, hh.hp + FUEL.repairRate * dt);
         hh.leak = false;
-        if (!hh.engineOn && hh.fuel > 5) { hh.engineOn = true; if (hh === h) this.radio('Triebwerk wieder gestartet.', 'Crew', false, true); }
+        if (!hh.engineOn && !hh.coldStart && hh.fuel > 5) { hh.engineOn = true; if (hh === h) this.radio('Triebwerk wieder gestartet.', 'Crew', false, true); }
       }
       for (const side of GUN_SEATS) {
         const gu = hh.gunners[side];
@@ -1966,7 +1974,7 @@ class Game {
       if (h.contact && !h.crashed) hint = (this.input.device === 'gamepad' ? 'Ⓐ' : this.input.device === 'touch' ? 'EIN/AUS' : 'E') + ': Aussteigen';
     }
     if (!h.crashed && !onFoot) {
-      if (!h.engineOn) {
+      if (!h.engineOn && !h.coldStart) {
         warnings.push({ text: `TRIEBWERK AUS – AUTOROTATION · ROTOR ${Math.round(h.rpm * 100)} %`, level: 'crit' });
         if (!h.contact && h.rpm < 0.85) warnings.push({ text: 'ROTORDREHZAHL NIEDRIG – KOLLEKTIV RUNTER', level: 'crit' });
         else if (!h.contact && h.rpm > 1.05) warnings.push({ text: 'ROTORDREHZAHL HOCH – KOLLEKTIV ETWAS ZIEHEN', level: 'warn' });

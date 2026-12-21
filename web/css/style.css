@@ -467,3 +467,18 @@ body:not(.cycle) .cycle-only { display: none !important; }
 #g3d-cursor.on::before, #g3d-cursor.on::after { background: #7dff6a; }
 .g3d-af.hot span { transform: scale(1.35); border-color: #ffd257; box-shadow: 0 0 0 3px rgba(255, 210, 87, 0.6); }
 @media (max-height: 520px) { #g3d-picker .g3d-hint { display: none; } #g3d-picker .g3d-panel { gap: 4px; padding: 8px 12px; } }
+
+/* Anlassverfahren (Kaltstart) */
+#startup { position: fixed; left: calc(max(8px, env(safe-area-inset-left)) + 166px); top: 118px; z-index: 40; width: min(380px, calc(100vw - 340px)); min-width: 260px; padding: 8px 12px; background: rgba(12, 16, 12, 0.82); border: 1px solid rgba(200, 220, 150, 0.35); border-radius: 6px; color: #dfe8cf; font-size: 13px; pointer-events: auto; }
+#startup.hidden { display: none; }
+#startup .su-title { font-weight: bold; color: #ffd36a; letter-spacing: 1px; margin-bottom: 6px; }
+#su-list { list-style: none; margin: 0 0 8px; padding: 0; }
+#su-list li { padding: 1px 0; opacity: 0.55; font-size: 12px; }
+#su-list li.done { opacity: 0.8; color: #9fd08a; }
+#su-list li.cur { opacity: 1; font-weight: bold; color: #fff; }
+#su-list .su-bar { display: block; height: 4px; margin: 4px 0 2px 18px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+#su-list .su-bar b { display: block; height: 100%; width: 0; background: #9fd08a; }
+#startup .su-btns { display: flex; gap: 8px; }
+#startup .su-btns button { flex: 1; padding: 8px 6px; font-size: 13px; }
+#startup .su-hint { margin-top: 6px; font-size: 11px; opacity: 0.7; }
+body.vr #startup { display: none; }

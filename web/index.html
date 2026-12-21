@@ -324,6 +324,13 @@
 </div>
 <div id="g3d-attrib" class="hidden"></div>
 
+<div id="startup" class="hidden">
+  <div class="su-title">ANLASSVERFAHREN</div>
+  <ol id="su-list"></ol>
+  <div class="su-btns"><button id="su-next" class="primary">NÄCHSTER SCHRITT</button><button id="su-skip">ÜBERSPRINGEN</button></div>
+  <div class="su-hint"><b id="su-key">Enter</b>: nächster Schritt</div>
+</div>
+
 <div id="records" class="overlay dim hidden">
   <div class="panel-inner">
     <h2>BESTWERTE &amp; ABZEICHEN</h2>
@@ -383,6 +390,7 @@
     <label class="check"><input id="set-head-invy" type="checkbox"> Kopfbewegung: hoch/runter umkehren</label>
     <button id="btn-head-cal">BLICK NEU AUSRICHTEN (Kopf geradeaus)</button>
     <button id="btn-gyro-cal">GYRO NEU AUSRICHTEN (aktuelle Haltung = neutral)</button>
+    <label class="check"><input id="set-coldstart" type="checkbox"> Anlassverfahren: Hubschrauber startet kalt – Triebwerk und Rotor per Checkliste hochfahren (überspringbar)</label>
     <label class="check"><input id="set-realism" type="checkbox"> Realistische Flugphysik: Wirbelringstadium und Triebwerksausfall bei Treffern</label>
     <label>Google 3D: eigener Cesium-ion-Token (optional) <input id="set-iontoken" type="password" autocomplete="off" placeholder="leer = eingebauter Token"></label>
     <label>Google 3D: eigener Google-Maps-Schlüssel (optional, Map Tiles API) <input id="set-gkey" type="password" autocomplete="off" placeholder="leer = über Cesium ion"></label>

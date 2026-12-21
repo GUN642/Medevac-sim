@@ -322,10 +322,10 @@ export class AudioSys {
     this.rotorSrc.playbackRate.setTargetAtTime(Math.max(0.2, rpm * (0.96 + load * 0.08) * ra), t, 0.1);
     this.rotorGain.gain.setTargetAtTime(h.crashed ? 0 : rpm * (0.35 + load * 0.5) * (inside ? 0.8 : 1) * far, t, 0.1);
     this.rotorFilter.frequency.setTargetAtTime(inside ? 700 : 1200 + load * 1500, t, 0.1);
-    const eng = h.engineOn && !h.crashed ? 1 : 0;
-    this.turb.frequency.setTargetAtTime(380 + rpm * 520 * (0.9 + load * 0.2), t, 0.2);
-    this.turbGain.gain.setTargetAtTime(eng * rpm * (inside ? 0.05 : 0.035) * far, t, 0.2);
-    this.whineGain.gain.setTargetAtTime(eng * rpm * 0.05 * far, t, 0.2);
+    const eng = h.crashed ? 0 : h.engineOn ? 1 : (h.starterN || 0);   // Anlassen: Turbine läuft schon, Rotor noch nicht
+    this.turb.frequency.setTargetAtTime(380 + Math.max(rpm, (h.starterN || 0) * 0.55) * 520 * (0.9 + load * 0.2), t, 0.2);
+    this.turbGain.gain.setTargetAtTime(eng * Math.max(rpm, (h.starterN || 0) * 0.55) * (inside ? 0.05 : 0.035) * far, t, 0.2);
+    this.whineGain.gain.setTargetAtTime(eng * Math.max(rpm, (h.starterN || 0) * 0.55) * 0.05 * far, t, 0.2);
     const sp = h.vel.length();
     this.windGain.gain.setTargetAtTime(dist > 5 ? 0 : Math.min(0.35, sp / 160) * (inside ? 0.6 : 1), t, 0.2);
     this.windFilter.frequency.setTargetAtTime(300 + sp * 15, t, 0.2);
