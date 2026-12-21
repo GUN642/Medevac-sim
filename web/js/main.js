@@ -947,6 +947,8 @@ class Game {
       else if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => {});
     });
     on('btn-netlost', () => location.reload());
+    // Wiederverbinden: Seite neu laden und automatisch demselben Spiel beitreten
+    on('btn-rejoin', () => { const jt = this.net && this.net.joinTarget; if (jt) this.switchMap(T.id, jt); else location.reload(); });
     on('crew-close', () => this.hud.toggleCrew(false));
     $('crew-list').addEventListener('click', (e) => {
       const cas = e.target.closest('[data-cas]');
@@ -1449,7 +1451,9 @@ class Game {
 
   onNetLost() {
     this.netReady = false;
+    $('btn-rejoin').classList.toggle('hidden', !(this.net && this.net.joinTarget));
     $('netlost').classList.remove('hidden');
+    this.focusFirst && this.focusFirst($('netlost'));
     this.input.unlockPointer();
   }
 

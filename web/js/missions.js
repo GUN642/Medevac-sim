@@ -1588,7 +1588,11 @@ export class Missions {
     }
     if (this.phase === 'briefing') step = 'Neuer Auftrag – Briefing bestätigen';
     else if (t === 'from') {
-      if (m.from.kind === 'roof') step = this.winchHint(h, m);
+      // Mehrere Hubschrauber: steht schon ein anderer an der Aufnahme und nimmt alle mit, bekommt dieser einen eigenen Auftrag
+      const other = m.from.kind !== 'roof' && this.paxOf(h) === 0 && !(h.contact && dist2(h.pos.x, h.pos.z, m.from.x, m.from.z) < this.boardRadius())
+        ? this.game.helis.find((x) => x !== h && !x.crashed && x.contact && x.spec.capacity - this.game.heliLoad(x) >= left && dist2(x.pos.x, x.pos.z, m.from.x, m.from.z) < this.boardRadius()) : null;
+      if (other) step = `${other.spec.short} #${other.index + 1} nimmt alle auf – ${T.peaceful ? 'in der Nähe bereithalten' : 'Begleitschutz fliegen, Landezone sichern'}`;
+      else if (m.from.kind === 'roof') step = this.winchHint(h, m);
       else if (h.onGround && dist2(h.pos.x, h.pos.z, m.from.x, m.from.z) < this.boardRadius()) step = `Einsteigen: ${m.boarded}/${m.count} – Position halten!`;
       else if (m.type === 'csar' && !m.revealed) step = 'Suchgebiet anfliegen – nach Rauchsäule des Wracks Ausschau halten';
       else if (m.type === 'search' && !m.revealed) step = this.game.nightSys.night ? 'Suchgebiet absuchen – nach einem Blitzlicht Ausschau halten' : 'Suchgebiet in Bahnen absuchen – tief (unter 150 m) und langsam';
