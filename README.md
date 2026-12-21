@@ -126,6 +126,20 @@ der Host Karte und Hubschrauber vor (zweite Maschine frei wählbar); Gäste wech
 
 Alle Einsatzorte liegen mindestens 3 km von der FOB entfernt – der Treibstoff will eingeteilt werden.
 
+### Flugschule, Bestwerte und Abzeichen
+
+Im Hauptmenü **FLUGSCHULE**: vier Übungen mit Fluglehrer und Bewertung – Präzisions-Schwebeflug über
+Markierungskegeln, Hanglandung (6–13°), Außenlast und Autorotation. **BESTWERTE & ABZEICHEN** zeigt Bestwert und
+Bestzeit je Auftragsart, Serien und 16 Abzeichen mit Fortschritt (gilt in jedem Modus).
+
+### Wetter mit Folgen und Anlassverfahren
+
+Bei Wind treffen in Bodennähe plötzliche Böen den Hubschrauber. Bei Gewitter ziehen Gewitterzellen übers Gebiet
+(dunkle Wolke mit Regenvorhang, auf der Karte rot) – darin Sturmböen, Fallwinde und Blitzeinschläge. In Norwegen
+setzt der Rotor im Schnee in der Höhe Eis an und verliert Leistung; tiefer fliegen taut ihn ab.
+Optional (Einstellungen → Anlassverfahren) steht der Hubschrauber kalt auf dem Pad und wird per Checkliste
+hochgefahren – mit Ⓐ / Enter weiter, jederzeit überspringbar.
+
 ### Nachtflug
 
 Im Hauptmenü **ZEIT: NACHT** wählen (im Mehrspieler gibt der Host die Tageszeit vor). Nachts gibt es nur Mond und

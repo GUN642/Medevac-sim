@@ -18,7 +18,7 @@ import { Comms } from './comms.js';
 import { Music } from './music.js';
 import { CHANGELOG, LATEST, seenId, markSeen, unseen, renderChangelog } from './changelog.js';
 import { WeatherSys } from './weather.js';
-import { Career } from './career.js';
+import { Career, RANKS } from './career.js';
 import { Records } from './records.js';
 import { Startup } from './startup.js';
 import { WxHazards } from './wxHazards.js';
@@ -904,7 +904,7 @@ class Game {
       this.nightSys.set(this.settings.night);
       this.updateMenuLabels();
     });
-    on('btn-heli', () => this.cycleHeli(1));
+    on('btn-heli', () => this.openHeliList());
     on('btn-mode', () => {
       if (this.started) return;
       this.settings.career = !this.settings.career;
@@ -1212,6 +1212,24 @@ class Game {
     setTimeout(() => location.reload(), 50);
   }
 
+  // Hubschrauber-Auswahl als Liste (wie die Kartenwahl); gesperrte Typen der Karriere ausgegraut
+  openHeliList() {
+    if (this.started) return;
+    const free = this.career.unlocked(), cur = this.helis[0].type;
+    this.openPick('HUBSCHRAUBER WÄHLEN', T.helis.map((t, k) => {
+      const id = heliTypeFor(T.id, t), s = HELI_TYPES[id], locked = !free.includes(t), isCur = id === cur;
+      const parts = [s.capacity ? `${s.capacity} Plätze` : 'Kampfhubschrauber (keine Kabine)', `${s.vmax || 110} kt`];
+      if (s.hoist) parts.push('Rettungswinde');
+      if (s.gun) parts.push(s.gun.name);
+      if (s.rockets) parts.push('Raketen');
+      return {
+        name: s.name, on: isCur, mark: isCur ? '✓' : locked ? '🔒' : '',
+        info: locked ? `Gesperrt – ab Rang ${RANKS[k] ? RANKS[k][1] : '–'}` : parts.join(' · '), off: locked,
+        pick: () => { if (!isCur) { this.settings.heli = t; PF.saveSettings(this.settings); this.setHeliType(0, t); this.updateMenuLabels(); } this.focusFirst($('menu')); },
+      };
+    }));
+  }
+
   cycleHeli(dir) {
     const list = this.career.unlocked();
     if (this.started || list.length < 2) return;
@@ -1229,7 +1247,7 @@ class Game {
     $('btn-heli').textContent = 'HUBSCHRAUBER: ' + spec.short;
     // Menü immer gleich gegliedert: nicht wählbare Punkte bleiben an ihrem Platz, nur ausgegraut
     $('btn-heli').classList.toggle('hidden', !!this.started);
-    $('btn-heli').classList.toggle('off', ($('btn-heli').disabled = this.career.unlocked().length < 2));
+    $('btn-heli').classList.toggle('off', ($('btn-heli').disabled = T.helis.length < 2));
     $('btn-map').classList.toggle('hidden', !!this.started);
     $('btn-time').textContent = this.cycle.active ? `ZEIT: ZEITRAFFER AB ${this.cycle.clock()}` : 'ZEIT: ' + (this.nightSys.night ? 'NACHT' : 'TAG');
     $('btn-time').classList.toggle('hidden', !!this.started);
