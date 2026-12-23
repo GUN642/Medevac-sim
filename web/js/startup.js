@@ -63,6 +63,7 @@ export class Startup {
   advance() {
     if (!this.active || this.running) return;
     const s = STEPS[this.step];
+    this.g.haptics.pulse(0.25, 40, 1);
     this.g.audio.play && this.g.audio.play('ping', { gain: 0.25, rate: 1.6 });
     if (s.run === 'starter') { this.running = 'starter'; this.t = 0; }
     else if (s.run === 'rotor') { this.running = 'rotor'; this.t = 0; this.h.engineOn = true; this.h.starterN = 0; }

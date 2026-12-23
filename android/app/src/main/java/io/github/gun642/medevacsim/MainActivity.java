@@ -305,6 +305,22 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> updater.check(true));
         }
 
+        /** Controller vibrieren lassen (falls die WebView selbst keine Controller-Vibration kennt). k = Stärke 0–1. */
+        @JavascriptInterface public void padRumble(float k, int ms) {
+            try {
+                int amp = Math.max(1, Math.min(255, Math.round(k * 255)));
+                long dur = Math.max(10, Math.min(2000, ms));
+                for (int id : InputDevice.getDeviceIds()) {
+                    InputDevice d = InputDevice.getDevice(id);
+                    if (d == null || (d.getSources() & InputDevice.SOURCE_GAMEPAD) != InputDevice.SOURCE_GAMEPAD) continue;
+                    android.os.Vibrator v = d.getVibrator();
+                    if (v == null || !v.hasVibrator()) continue;
+                    if (Build.VERSION.SDK_INT >= 26) v.vibrate(android.os.VibrationEffect.createOneShot(dur, v.hasAmplitudeControl() ? amp : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    else v.vibrate(dur);
+                }
+            } catch (Throwable ignored) { }
+        }
+
         // ---- LAN-Mehrspieler (siehe LanNet)
         // ---- XR-Brille (VITURE)
         @JavascriptInterface public boolean glassesConnected() { return HeadTracking.connected(); }

@@ -157,7 +157,7 @@ export class WxHazards {
         nc.c.flash = 1;
         if (g.weatherSys) g.weatherSys.flash = 1;
         g.audio.boom(0);
-        if (h === g.heli) { g.hud.damageFlash(0.6); g.radio('Crew: BLITZEINSCHLAG! Elektrik flackert – raus aus der Zelle!', 'Crew', true, true); }
+        if (h === g.heli) { if (g.haptics) g.haptics.pulse(1, 450, 1); g.hud.damageFlash(0.6); g.radio('Crew: BLITZEINSCHLAG! Elektrik flackert – raus aus der Zelle!', 'Crew', true, true); }
         if (h.realism && rand() < 0.12) h.failEngine('hit');
       }
     }

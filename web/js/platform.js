@@ -13,7 +13,7 @@ function write(key, v) {
 }
 
 export function loadSettings() {
-  const d = { quality: 'high', volume: 0.8, sensitivity: 1, invertY: false, difficulty: 1, showFps: false, mouseFly: true, mouseFlyInvert: false, footView: 'third', aimAssist: 'light', map: 'vietnam', heli: 'uh1d', night: false };
+  const d = { quality: 'high', volume: 0.8, sensitivity: 1, invertY: false, difficulty: 1, showFps: false, mouseFly: true, mouseFlyInvert: false, footView: 'third', aimAssist: 'light', map: 'vietnam', heli: 'uh1d', night: false, vibration: true };
   const s = Object.assign(d, read(SKEY) || {});
   // Standard ist jetzt hohe Grafik (auch auf dem Handy): alte, automatisch gespeicherte Voreinstellung einmalig anheben
   if (!s.qHigh) { s.qHigh = true; s.quality = 'high'; write(SKEY, s); }

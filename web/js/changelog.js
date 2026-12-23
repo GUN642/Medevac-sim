@@ -6,6 +6,15 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-23', date: '23.12.2026',
+    de: [
+      'Vibration: Controller und Handy rütteln jetzt bei Böen und in Gewitterzellen, bei Treffern, Blitzschlag, harter Landung, Wirbelringstadium, Vereisung, Störungen und beim Anlassen. Abschaltbar in den Einstellungen.',
+    ],
+    en: [
+      'Vibration: controller and phone now shake in gusts and storm cells, on hits, lightning, hard landings, vortex ring state, icing, failures and during engine start. Can be switched off in the settings.',
+    ],
+  },
+  {
     id: '2026-12-21', date: '21.12.2026',
     de: [
       'Neue Karte „Sardinien – Waldbrand“: Gallura im Hochsommer mit Granithügeln, Macchia, Korkeichen und Pinien, Buchten, Steilküsten, Lagune und Stausee. Hauptaufgabe ist die Waldbrandbekämpfung mit dem Löschwasserbehälter – Wasser aus Meer, Lagune oder Stausee schöpfen und über dem Brand abwerfen; weithin sichtbare Rauchsäulen, das Feuer breitet sich aus. Dazu Rettungsflüge, Löschtrupps absetzen, Suche und Erkundung. Mit CH-47, UH-60, NH90, H145 und Mi-8.',

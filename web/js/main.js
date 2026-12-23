@@ -21,6 +21,7 @@ import { WeatherSys } from './weather.js';
 import { Career, RANKS } from './career.js';
 import { Records } from './records.js';
 import { Startup } from './startup.js';
+import { Haptics } from './haptics.js';
 import { WxHazards } from './wxHazards.js';
 import { SCHOOL } from './missionExtras.js';
 import { Mounts } from './mounts.js';
@@ -210,6 +211,7 @@ class Game {
     this.music = new Music(this);
     this.weatherSys = new WeatherSys(this);
     this.wx = new WxHazards(this);
+    this.haptics = new Haptics(this);
     this.audio.setVolume(this.settings.volume);
     this.tr = netTransport();
     await this.step('Bereite FOB vor …', 85);
@@ -1019,6 +1021,7 @@ class Game {
     bind('set-mouse-recenter', 'mouseRecenter', Boolean);
     bind('set-collhold', 'collLever', Boolean);
     bind('set-coldstart', 'coldStart', Boolean);
+    bind('set-vibration', 'vibration', Boolean, (v) => { if (v) { const st = this.state; this.state = 'playing'; this.haptics.pulse(0.7, 250); this.state = st; } else this.haptics.stop(); });
     if (s.gyroSens == null) s.gyroSens = 1;
     bind('set-gyro', 'gyro', Boolean, (v) => { if (v) this.input.requestGyro(); document.body.classList.toggle('gyro-on', !!v); });
     bind('set-gyro-sens', 'gyroSens', Number);
@@ -1573,6 +1576,7 @@ class Game {
     this.lastHitTime = this.time;
     this.hud.damageFlash(0.18 + dmg * 0.04);
     this.audio.hit();
+    if (this.seat !== 'foot') this.haptics.pulse(0.35 + dmg * 0.05, 90 + Math.min(200, dmg * 12), 1);
     this.radioOnce('hit', 12, rand.pick(['Wir werden beschossen!', 'Treffer im Heck!', 'Feuer von unten!', 'Die schießen auf uns!']), 'Crew', true);
   }
 
@@ -1607,6 +1611,7 @@ class Game {
       this.saveStats();
       if (!h.quietWreck) this.radio(`MAYDAY, MAYDAY! ${h.spec.callsign}${this.helis.length > 1 ? ' #' + (h.index + 1) : ''} stürzt ab!`, h.spec.callsign, true, true);
       this.crashAt = this.time;
+      if (this.seat !== 'foot') this.haptics.pulse(h.quietWreck ? 0.7 : 1, h.quietWreck ? 400 : 900, 0.8);
     }
     if (!h.quietWreck) this.audio.boom(this.camera.position.distanceTo(h.pos));
   }
@@ -2099,7 +2104,7 @@ class Game {
     if (this.grass) this.grass.update(this.time, this.camera);
     if (this.cover) this.cover.update(this.camera);
     this.updateWeather(dt);
-    if (this.state === 'playing') this.wx.update(dt);
+    if (this.state === 'playing') { this.wx.update(dt); if (!background) this.haptics.update(dt); }
     $('frost').style.opacity = this.seat === 'pilot' && this.camMode === 'cockpit' ? Math.min(0.85, this.wx.frostLevel() * 1.1).toFixed(2) : '0';
     this.updateCamera(dt);
     // Google 3D: großer Sichtbereich – Nahebene in der Außenansicht weiter weg (genauere Tiefe, kein Flimmern)
@@ -2132,6 +2137,7 @@ class Game {
     const mine = h === this.heli;
     if (ev === 'impact') this.audio.boom(this.camera.position.distanceTo(h.pos));
     if (!mine || this.seat === 'foot') return;   // zu Fuß hört man den Bordfunk nicht
+    this.haptics.event(ev);
     if (ev === 'hardlanding') { this.radioOnce('hl', 5, 'Autsch! Das war eine harte Landung!', 'Crew'); this.hud.damageFlash(0.4); this.audio.hit(); }
     else if (ev === 'flameout') this.radio('TRIEBWERK AUS! Treibstoff leer – Autorotation einleiten! Kollektiv runter, Fahrt halten, kurz vor dem Boden abfangen.', 'Crew', true, true);
     else if (ev === 'enginefail') { this.radio('TRIEBWERK GETROFFEN – ES IST AUS! Autorotation: Kollektiv runter, Fahrt halten, kurz vor dem Boden abfangen!', 'Crew', true, true); this.audio.hit(); }
