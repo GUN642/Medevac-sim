@@ -412,6 +412,7 @@ export class HUD {
     const toS = (x, z) => [((x - h.pos.x) / span + 0.5) * S, ((z - h.pos.z) / span + 0.5) * S];
     if (w.obst) w.obst.drawMap(c, toS, S / span, S);
     if (g.wx) g.wx.drawMap(c, toS, S / span);
+    g.missions.drawMap(c, toS, S / span);
     // Landezonen
     c.strokeStyle = 'rgba(255,255,255,0.5)';
     c.lineWidth = 1;
@@ -503,6 +504,7 @@ export class HUD {
     }
     if (w.obst) w.obst.drawMap(c, toS, k, size);
     if (this.game.wx) this.game.wx.drawMap(c, toS, k);
+    this.game.missions.drawMap(c, toS, k);
     const fs = Math.round(size / 55);
     c.font = `${fs}px Arial`;
     c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,0.6)';

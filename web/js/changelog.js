@@ -9,9 +9,13 @@ export const CHANGELOG = [
     id: '2026-12-23', date: '23.12.2026',
     de: [
       'Vibration: Controller und Handy rütteln jetzt bei Böen und in Gewitterzellen, bei Treffern, Blitzschlag, harter Landung, Wirbelringstadium, Vereisung, Störungen und beim Anlassen. Abschaltbar in den Einstellungen.',
+      'Sardinien: Das Feuer wandert jetzt mit dem Wind. Zwei bis drei Fronten laufen auf verschiedene Dörfer zu, bei Mistral deutlich schneller – Sie entscheiden, wo zuerst gelöscht wird. Jeder Abwurf schwächt eine Front und hält sie auf; erreicht sie ein Dorf, brennt Haus um Haus (sichtbar im Dorf). Fronten, Laufrichtung und Wasserstellen stehen auf der Karte. Sind alle Dörfer verloren, ist der Auftrag gescheitert.',
+      'Mehrspieler auf Sardinien: Jeder Transporthubschrauber hat seinen eigenen Löschbehälter (Pads H1, H2, H3) – beide können gleichzeitig schöpfen und löschen, bei zwei Hubschraubern gibt es drei Fronten. Geht ein Behälter verloren, kommt nach kurzer Zeit Ersatz, statt dass der Auftrag scheitert.',
     ],
     en: [
       'Vibration: controller and phone now shake in gusts and storm cells, on hits, lightning, hard landings, vortex ring state, icing, failures and during engine start. Can be switched off in the settings.',
+      'Sardinia: the fire now moves with the wind. Two or three fronts head for different villages, much faster in a mistral – you decide where to drop first. Every drop weakens a front and holds it up; once it reaches a village, house after house burns (visible in the village). Fronts, direction and water sources are on the map. If all villages are lost, the mission fails.',
+      'Multiplayer on Sardinia: every transport helicopter has its own water bucket (pads H1, H2, H3) – both can scoop and drop at the same time, and with two helicopters there are three fronts. If a bucket is lost, a replacement arrives after a short while instead of failing the mission.',
     ],
   },
   {

@@ -4,7 +4,7 @@ import { T, figFor } from './theme.js';
 import { wreckAfg, dingoParts, mrapParts, fuelTruckAfg } from './afgModels.js';
 import { rand, clamp, bearing, dirName, fmtDist, fmtBearing, dist2 } from './util.js';
 import { wreckParts, merge, vcMat, P, Figure } from './models.js';
-import { SlingLoad, ROPE, SLING_MASS } from './sling.js';
+import { SlingLoad, ROPE } from './sling.js';
 import { EXTRA, genMods, describeMods, acceptMods, updateMods, scoreMods, hudMods } from './missionExtras.js';
 import { sof } from './sofOps.js';
 
@@ -407,6 +407,12 @@ export class Missions {
     return { x: m.sof.exLz.x, z: m.sof.exLz.z, name: m.sof.exLz.name };
   }
 
+  // Auftragsspezifische Zeichen auf Minikarte und Karte
+  drawMap(c, toS, k) {
+    const m = this.current;
+    if (m && EXTRA[m.type] && EXTRA[m.type].drawMap && (this.phase === 'active' || this.phase === 'briefing')) EXTRA[m.type].drawMap(this, m, c, toS, k);
+  }
+
   // Host: geänderten Auftrag an die Mitspieler senden
   changed() { if (this.game.net && this.game.role === 'host') this.game.net.sendMission(); }
 
@@ -712,7 +718,7 @@ export class Missions {
     const m = this.current;
     if (!m || this.phase !== 'active') return null;
     if (m.type === 'sling') return m.sling.att ? 'to' : 'from';
-    if (EXTRA[m.type] && EXTRA[m.type].target) return EXTRA[m.type].target(this, m);
+    if (EXTRA[m.type] && EXTRA[m.type].target) return EXTRA[m.type].target(this, m, h);
     if (m.type === 'auto') return 'from';
     if (m.boarded < m.count && this.game.heliLoad(h) < h.spec.capacity) {
       if (this.paxOf(h) === 0 || m.from.kind === 'roof') return 'from';
@@ -925,6 +931,7 @@ export class Missions {
   // Außenlast für Mitspieler: Lage der Last (der Host rechnet sie, Mitspieler zeigen sie an)
   slingNet() {
     const m = this.current;
+    if (m && m.type === 'fire' && this.phase === 'active') return EXTRA.fire.net(this, m);
     if (!m || !m.sling || this.phase !== 'active') return null;
     const L = this.slings && this.slings.get(m.id);
     if (!L) return null;
@@ -936,6 +943,7 @@ export class Missions {
 
   applySlingNet(d) {
     const m = this.current;
+    if (d && m && m.id === d.id && m.type === 'fire' && d.F) { EXTRA.fire.applyNet(this, m, d); return; }
     if (!d || !m || m.id !== d.id || !m.sling) return;
     const S = m.sling;
     S.att = !!d.a; S.heli = d.h; S.hookT = d.k || 0; S.fillT = d.f || 0; S.full = !!d.w;
@@ -949,7 +957,7 @@ export class Missions {
     let L = slings.get(m.id);
     if (!L) {
       const S = m.sling, w = this.game.world;
-      L = new SlingLoad(this.game.scene, m.type === 'fire' ? 'bucket' : S.kind, S.x, Math.max(w.height(S.x, S.z), 0), S.z, this.slingRef());
+      L = new SlingLoad(this.game.scene, S.kind, S.x, Math.max(w.height(S.x, S.z), 0), S.z, this.slingRef());
       slings.set(m.id, L);
     }
     return L;
@@ -959,16 +967,20 @@ export class Missions {
   // (ruhiges Pendeln, Gewicht am Haken) und sanft zur Lage beim Host gezogen.
   mirrorSling(dt) {
     const g = this.game, m = this.current;
-    if (!m || !m.sling || (m.type !== 'sling' && m.type !== 'fire') || this.phase !== 'active') return;
-    const L = this.mirrorSlingLoad(m), S = m.sling;
-    if (m.type === 'fire') L.mass = L.baseMass * (S.full ? SLING_MASS.bucketFull / SLING_MASS.bucket : 1);
+    if (!m || (m.type !== 'sling' && m.type !== 'fire') || this.phase !== 'active') return;
+    for (const x of g.helis) if (g.owns(x.index)) x.extMass = 0;
+    if (m.type === 'fire') EXTRA.fire.mirror(this, m, dt);
+    else if (m.sling) this.mirrorLoad(m.sling, this.mirrorSlingLoad(m), dt);
+  }
+
+  mirrorLoad(S, L, dt) {
+    const g = this.game;
     const h = S.att && S.heli >= 0 ? g.helis[S.heli] : null;
     if (h && g.owns(S.heli) && !h.crashed) {
       L.update(dt, h, g.world);
       h.extMass = L.taut && !L.grounded ? L.mass : 0;
       if (L.netPos) L.pos.lerp(L.netPos, Math.min(1, dt * 0.8));
     } else {
-      for (const x of g.helis) if (g.owns(x.index)) x.extMass = 0;
       if (L.netPos) {
         if (L.pos.distanceTo(L.netPos) > 40) L.pos.copy(L.netPos);
         else L.pos.lerp(L.netPos, Math.min(1, dt * 8));
@@ -1114,51 +1126,61 @@ export class Missions {
   updateSling(dt) {
     const g = this.game, m = this.current, S = m.sling, L = this.slings && this.slings.get(m.id);
     if (!L) return;
+    const r = this.stepLoad(S, L, dt, 'Last');
+    if (r === 'destroyed') { this.slingFail('Außenlast zerstört'); return; }
+    if (r === 'lost') { this.slingFail('Hubschrauber mit Außenlast verloren'); return; }
+    // Absetzen: Last liegt am Ziel, Seil locker
+    if (S.att && L.grounded && dist2(L.pos.x, L.pos.z, m.to.x, m.to.z) < 35 && L.groundT > 1.2) {
+      const h = g.helis[S.heli];
+      S.att = false; S.done = true;
+      if (h) h.extMass = 0;
+      L.update(0, null, g.world);
+      g.radio('Lastenhaken: Last steht – ausgeklinkt!', 'Crew');
+      m.delivered = 1;
+      this.complete();
+    }
+  }
+
+  // Ein Zeitschritt einer Last am Haken (Außenlast oder Löschbehälter): anschlagen, pendeln, Aufprall.
+  // Liefert 'destroyed' (zerstört), 'lost' (Hubschrauber verloren) oder null.
+  stepLoad(S, L, dt, what) {
+    const g = this.game;
     let h = S.heli >= 0 ? g.helis[S.heli] : null;
     if (h && h.crashed) h = null;
     if (!S.att) {
       // Anschlagen: Hubschrauber über der Last schweben lassen, Bodenpersonal hängt an
       let best = null;
+      const busy = new Set(((this.current && this.current.buckets) || []).filter((b) => b.att).map((b) => b.heli));
       for (const x of g.helis) {
-        if (x.crashed || x.spec.capacity === 0) continue;
-        const i = this.slingHook(x, L);
-        if (i.ok) { best = x; break; }
+        if (x.crashed || x.spec.capacity === 0 || busy.has(x.index)) continue;
+        if (this.slingHook(x, L).ok) { best = x; break; }
       }
       if (best) {
         S.hookT += dt;
         if (!S.hookMsg) { S.hookMsg = true; g.radio('Bodenpersonal: Position gut – wir hängen an, halten!', 'Lastenhaken'); }
         if (S.hookT > 2.5) {
           S.att = true; S.heli = best.index; h = best;
-          g.radio('Bodenpersonal: Last ist angeschlagen – langsam anheben!', 'Lastenhaken');
+          g.radio(what === 'Behälter' ? 'Bodenpersonal: Behälter ist angeschlagen – langsam anheben!' : 'Bodenpersonal: Last ist angeschlagen – langsam anheben!', 'Lastenhaken');
           this.changed();
         }
       } else S.hookT = Math.max(0, S.hookT - dt);
     }
-    const impact = L.update(dt, S.att ? h : null, g.world);
-    if (h) h.extMass = S.att && L.taut && !L.grounded ? L.mass : 0;
+    let impact = L.update(dt, S.att ? h : null, g.world);
+    if (what === 'Behälter' && g.world.height(L.pos.x, L.pos.z) < -0.6) impact *= 0.4;   // Eintauchen ins Wasser
+    if (h && S.att) h.extMass = L.taut && !L.grounded ? L.mass : 0;
     if (impact > 6 && S.att) {
       S.dmg += (impact - 6) * 12;
       g.radio(impact > 12 ? 'Lastenhaken: Die Last ist hart aufgeschlagen – zerstört!' : 'Lastenhaken: Last hart aufgesetzt – vorsichtiger!', 'Crew', impact > 12);
       if (impact > 12) S.dmg = 100;
     }
-    if (S.dmg >= 100) { this.slingFail('Außenlast zerstört'); return; }
-    // Absetzen: Last liegt am Ziel, Seil locker
+    if (S.dmg >= 100) return 'destroyed';
     if (S.att) {
-      const dd = dist2(L.pos.x, L.pos.z, m.to.x, m.to.z);
-      if (m.type === 'sling' && L.grounded && dd < 35 && L.groundT > 1.2) {
-        S.att = false; S.done = true;
-        if (h) h.extMass = 0;
-        L.update(0, null, g.world);
-        g.radio('Lastenhaken: Last steht – ausgeklinkt!', 'Crew');
-        m.delivered = 1;
-        this.complete();
-        return;
-      }
-      if (!h) { this.slingFail('Hubschrauber mit Außenlast verloren'); return; }
+      if (!h) return 'lost';
       // zu schnell: Last schlägt aus
       if (h.speed > 46 && !S.warnFast) { S.warnFast = true; g.radio('Crew: Last pendelt stark – langsamer!', 'Crew', true); }
       if (h.speed < 35) S.warnFast = false;
     }
+    return null;
   }
 
   slingFail(why) {
@@ -1467,7 +1489,9 @@ export class Missions {
   }
 
   retire(m) {
-    this.stale.push({ m, points: [m.from, m.to].filter((p) => p.kind === 'site') });
+    // Brand: Ruinen und Rauch bleiben, bis alle weit weg sind; die Behälter verschwinden sofort
+    if (m.fire) this.dropLoads(m);
+    this.stale.push({ m, points: m.fire ? m.fire.fronts.map((f) => ({ x: f.x, z: f.z })) : [m.from, m.to].filter((p) => p.kind === 'site') });
     this.current = null;
   }
 
@@ -1479,8 +1503,17 @@ export class Missions {
     this.clearRoof(m.id);
     this.clearConvoy(m.id);
     if (EXTRA[m.type] && EXTRA[m.type].cleanup) EXTRA[m.type].cleanup(this, m);
-    const L = this.slings && this.slings.get(m.id);
-    if (L) { L.dispose(g.scene); this.slings.delete(m.id); for (const h of g.helis) h.extMass = 0; }
+    this.dropLoads(m);
+  }
+
+  // Außenlasten eines Auftrags entfernen
+  dropLoads(m) {
+    const g = this.game;
+    for (const [k, L] of this.slings || []) {
+      if (k !== m.id && !k.startsWith(m.id + '#')) continue;
+      L.dispose(g.scene); this.slings.delete(k);
+      if (!this.current || this.current === m || !['sling', 'fire'].includes(this.current.type)) for (const h of g.helis) h.extMass = 0;
+    }
   }
 
   // Ein Hubschrauber ist abgestürzt: seine Passagiere sind verloren

@@ -206,13 +206,16 @@ export class SardiniaWorld extends World {
   buildVillages() {
     const parts = [], rng = this.rng;
     for (const v of this.villages) {
+      v.houses = [];
       for (let i = 0; i < 10 + Math.floor(rng() * 8); i++) {
         const a = rng() * Math.PI * 2, d = 8 + rng() * 62;
         const x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d;
         const g = this.height(x, z);
         if (g < 1 || g > v.y + 20) continue;
         const hs = F.germanHouse(rng, rng() < 0.2, WALLS_SA, ROOFS_SA);
-        parts.push(...M.placeParts(hs.parts, x, g - 0.2, z, rng() * Math.PI));
+        const rot = rng() * Math.PI;
+        parts.push(...M.placeParts(hs.parts, x, g - 0.2, z, rot));
+        v.houses.push({ x, z, g, rot, w: hs.w, d: hs.d, eave: hs.eave, ridge: hs.ridge });
       }
       // Dorfkirche mit Glockenturm
       parts.push(...M.placeParts(F.churchParts().parts, v.x, v.y - 0.2, v.z, rng() * Math.PI));

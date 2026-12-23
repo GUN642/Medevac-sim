@@ -58,6 +58,8 @@ export function germanHouse(rng, big = false, walls = WALLS, roofs = ROOFS) {
   return { parts: p, w, d, ridge: h + rh, eave: h };
 }
 
+export const gableGeo = gable;
+
 // Kirche mit Turm
 export function churchParts() {
   const p = [P(box(11, 9, 22), 0xe6ddc9, [0, 4.5, 0]), P(gable(11.8, 6, 22.6), 0x3d3d40, [0, 9, 0])];
