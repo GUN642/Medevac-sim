@@ -75,6 +75,7 @@ export class Missions {
 
   // Landezone wählen: keine der letzten Einsatzorte, schwierige LZs (Gipfel, Sattel, Schlucht, Wadi) bevorzugt
   pickSite(exclude = [], preferHard = 0.45) {
+    if (this.forceSites && this.forceSites.length) return (this.lastSite = this.forceSites.shift());
     const w = this.game.world;
     const maxD = 3900 + this.count * 300;
     const ok = (s) => s !== this.lastSite && !exclude.includes(s) && !this.isRecent(s.x, s.z);
@@ -95,7 +96,9 @@ export class Missions {
   generate() {
     const g = this.game, w = g.world;
     // Start als Infanterie: nur Spezialkräfte-Einsätze, drei zur Auswahl
-    if (g.infantry && !T.peaceful && (g.seat === 'foot' || g.seat === 'pax') && this.generateSof()) return;
+    // Kampagne: vorgegebener Auftrag statt Zufall
+    const camp = this.campNext != null && !this.school && g.campaign ? g.campaign.order(this.campNext) : null;
+    if (!camp && g.infantry && !T.peaceful && (g.seat === 'foot' || g.seat === 'pax') && this.generateSof()) return;
     this.offers = null;
     this.count++;
     const r = rand();
@@ -110,6 +113,10 @@ export class Missions {
       for (const [t, wgt] of pool) { if ((x -= wgt) <= 0) { type = t; break; } }
     }
     if (noCabin || (anyGunship && rand() < 0.3)) type = (T.missionWeights || []).some(([t]) => t === 'convoy') && rand() < 0.5 ? 'convoy' : 'cas';
+    const force = camp ? camp.o : {};
+    this.campForce = camp ? camp.o : null;
+    this.forceSites = camp ? camp.sites.slice() : null;
+    if (camp) { type = camp.type; this.recentPts = []; }
     // Flugschule: gewählte Übung statt Zufallsauftrag
     const school = this.school;
     this.school = null;
@@ -148,7 +155,7 @@ export class Missions {
       m.hot = rand() < hotChance;
       m.hotAt = m.hot ? 'from' : null;
     } else if (type === 'transport') {
-      const v = rand.int(0, 2);
+      const v = force.v ?? rand.int(0, 2);
       m.title = 'TRUPPENTRANSPORT';
       const cap = Math.max(...g.helis.map((x) => x.spec.capacity));
       m.count = cap > 12 ? rand.int(8, Math.min(cap, 16 + this.count * 2)) : rand.int(4, Math.min(cap, 10));
@@ -178,7 +185,7 @@ export class Missions {
     } else if (type === 'insert' || type === 'exfil') {
       const cap = Math.max(...g.helis.map((x) => x.spec.capacity));
       const hardFree = w.sites.filter((s) => s.hard && !this.isRecent(s.x, s.z));
-      const c = hardFree.length && rand() < 0.55 ? null : w.findClearing(rand, 3000, 5600, this.recentPts);
+      const c = camp || (hardFree.length && rand() < 0.55) ? null : w.findClearing(rand, 3000, 5600, this.recentPts);
       const site = c ? null : this.pickSite([], 0.85);
       const pt = c ? { name: `Absetzpunkt ${rand.pick(NATO)}`, x: c.x, z: c.z, y: c.y } : site;
       const p = { name: pt.name, short: pt.name, x: pt.x, z: pt.z, y: pt.y, kind: 'site', site: pt, radius: 45, remote: !!c };
@@ -204,7 +211,7 @@ export class Missions {
       const pad = w.ship.pad;
       const pt = { name: pad.name, short: 'Flugdeck', x: pad.x, z: pad.z, y: w.ship.deck, kind: 'ship', site: { r: 10, hard: 'ship' }, radius: 20 };
       m.noSmoke = true;
-      if (rand() < 0.55) {
+      if (force.v ? force.v === 'med' : rand() < 0.55) {
         m.variant = 'med'; m.title = 'MEDEVAC VON SEE';
         m.from = pt; m.to = this.medDest(m.from);
         m.count = rand.int(1, 3); m.litters = m.count; m.walking = 0;
@@ -224,7 +231,7 @@ export class Missions {
       m.hot = false; m.hotAt = null;
     } else if (type === 'sling') {
       const kinds = { vietnam: ['net', 'howitzer', 'bladder', 'jeep', 'howitzer'], afghanistan: ['net', 'water', 'bladder', 'jeep', 'howitzer'], mali: ['net', 'water', 'bladder', 'jeep', 'water'], norway: ['net', 'container', 'container', 'bladder'], flood: ['bags', 'bags', 'container', 'boat'] }[T.id] || ['net', 'jeep'];
-      const kind = rand.pick(kinds);
+      const kind = force.sling || rand.pick(kinds);
       const site = this.pickSite([], kind === 'howitzer' ? 0.95 : 0.45);
       const pad = w.fob.pads.troop;
       if (kind === 'jeep') {
@@ -233,7 +240,7 @@ export class Missions {
         m.to = this.fobPoint(pad);
         m.hot = rand() < hotChance * 0.5;
         m.hotAt = m.hot ? 'from' : null;
-      } else if (kind !== 'howitzer' && kind !== 'boat' && rand() < 0.3) {
+      } else if (kind !== 'howitzer' && kind !== 'boat' && !camp && rand() < 0.3) {
         // Last von einem Außenposten zum nächsten umsetzen
         const b = this.pickSite([site]);
         m.title = 'AUSSENLAST – UMSETZEN';
@@ -285,7 +292,7 @@ export class Missions {
     } else if (type === 'resupply') {
       const cap = Math.max(...g.helis.map((x) => x.spec.capacity));
       const posts = w.sites.filter((s) => s.post);
-      const site = posts.length && rand() < 0.8 ? rand.pick(posts) : this.pickSite();
+      const site = !camp && posts.length && rand() < 0.8 ? rand.pick(posts) : this.pickSite();
       m.title = 'NACHSCHUB';
       m.from = this.fobPoint(w.fob.pads.troop);
       m.to = this.sitePoint(site);
@@ -294,7 +301,7 @@ export class Missions {
       m.hotAt = m.hot ? 'to' : null;
     } else if (type === 'vip') {
       m.title = 'VIP-TRANSPORT';
-      m.vip = rand.pick(T.vips);
+      m.vip = force.vip != null ? T.vips[force.vip] : rand.pick(T.vips);
       m.from = this.fobPoint(w.fob.pads.troop);
       m.to = this.sitePoint(this.pickSite());
       m.count = 3;
@@ -342,6 +349,9 @@ export class Missions {
       const a = rand() * Math.PI * 2, d = 220 + rand() * 180;
       m.approx = { x: site.x + Math.cos(a) * d, z: site.z + Math.sin(a) * d };
     }
+    if (force.hot != null) { m.hot = force.hot; m.hotAt = m.hot && type !== 'recon' ? force.hotAt || (m.from.kind === 'site' ? 'from' : 'to') : null; }
+    this.forceSites = this.campForce = null;
+    if (camp) { m.camp = camp.info; if (g.campaign.def.unit && type !== 'fire' && type !== 'ship') m.unit = g.campaign.def.unit; }
     if (T.peaceful) { m.hot = false; m.hotAt = null; if (type === 'recon') m.title = 'LAGEERKUNDUNG'; }
     if (m.school) { m.hot = false; m.hotAt = null; if (type !== 'train') { m.title = `FLUGSCHULE – ${type === 'sling' ? 'AUSSENLAST' : 'AUTOROTATION'}`; m.unit = 'Fluglehrer'; } }
     genMods(this, m);
@@ -571,7 +581,8 @@ export class Missions {
     if (g.heli.fuel < need) rows.push(['Hinweis', `Treibstoff knapp (${Math.round(g.heli.fuel)} %, benötigt ca. ${Math.round(need)} %) – vorher am Tankwagen (POL) tanken!`, 'hot']);
     const off = m === this.current ? this.offerInfo() : null;
     const choices = off && off.t.length > 1 ? off.t.map((t, i) => ({ label: `${i + 1} · ${t}`, on: i === off.sel })) : null;
-    return { title: `AUFTRAG #${m.num} – ${m.title}`, rows, radio, hot: m.hot, choices };
+    const out = { title: `AUFTRAG #${m.num} – ${m.title}`, rows, radio, hot: m.hot, choices };
+    return m.camp && g.campaign ? g.campaign.decorate(m, out) : out;
   }
 
   // grobe Schätzung des Treibstoffbedarfs in %
@@ -591,6 +602,7 @@ export class Missions {
     if (this.offers) { this.offers = null; this.remember(m.to); }
     m.acceptTime = g.time;
     m.damage0 = this.teamDamage();
+    if (m.camp) m.par = g.campaign.par(m);
     g.hud.hideBriefing();
 
     // Passagiere an Punkt A
@@ -661,6 +673,8 @@ export class Missions {
       this.buildWreck(m);
     }
     acceptMods(this, m);
+    // Kampagne: gute Vorarbeit – Feindstellungen sind von Anfang an markiert
+    if (m.camp && m.camp.adv) for (const e of U.enemies) if (e.missionId === m.id) e.reveal = 900;
     // Transportaufträge: ein KI-Kampfhubschrauber fliegt als Begleitschutz mit
     if (ESCORTED.includes(m.type) && !(m.type === 'sof' && m.sof.infil === 'veh')) {
       const mine = g.helis[g.myHeli];
@@ -1462,7 +1476,8 @@ export class Missions {
     const timeBonus = Math.max(0, Math.round(300 - elapsed));
     const dmg = this.teamDamage() - m.damage0;
     const dmgBonus = dmg < 1 ? 150 : 0;
-    const score = Math.round(base * mult + timeBonus + dmgBonus);
+    const prep = m.camp && m.camp.adv ? 150 : 0;
+    const score = Math.round(base * mult + timeBonus + dmgBonus + prep);
     const what = X ? X.what : m.type === 'auto' ? `Autorotation: ${D.dist ?? '–'} m neben der Mitte, ${D.vy ?? '–'} m/s beim Aufsetzen` : m.type === 'sling' ? (SLING_DONE[m.sling.kind] || 'Außenlast geliefert') + (m.sling.dmg ? ` (Last ${Math.round(m.sling.dmg)} % beschädigt)` : '') : m.type === 'winch' ? `${m.count} ${m.count === 1 ? 'Person' : 'Personen'} gerettet` : m.type === 'medevac' ? `${m.count} Verwundete gerettet` : m.type === 'csar' ? `${m.count} ${m.count === 1 ? 'Pilot' : 'Besatzungsmitglieder'} gerettet` : `${m.count} Soldaten verbracht`;
     const result = {
       title: 'AUFTRAG ERFÜLLT',
@@ -1474,6 +1489,7 @@ export class Missions {
         ...MD.lines,
         ['Zeitbonus', `+${timeBonus}`],
         dmgBonus ? ['Ohne Schaden', `+${dmgBonus}`] : ['Schaden genommen', `${Math.round(dmg)} %`],
+        prep ? ['Gute Vorarbeit', `+${prep}`] : null,
         ['Gesamt', `${score} Punkte`],
         m.school ? ['Flugschule', !m.school || m.type !== 'auto' || (D && D.vy < 4.2 && D.dist < 300) ? 'BESTANDEN' : 'NICHT BESTANDEN – zu hart oder zu weit daneben'] : null,
       ].filter(Boolean),

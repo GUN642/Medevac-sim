@@ -98,7 +98,9 @@ export const search = {
   can(M) {
     const w = M.game.world;
     const c = w.findClearing(rand, 2000, 5300, M.recentPts);
-    return c || null;
+    if (c) return c;
+    const s = M.pickSite([], 0);   // keine freie Fläche gefunden (z. B. Norwegen): eine Landezone nehmen
+    return s ? { x: s.x, z: s.z, y: s.y } : null;
   },
 
   gen(M, m, c) {

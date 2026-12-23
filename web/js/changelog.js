@@ -11,11 +11,13 @@ export const CHANGELOG = [
       'Vibration: Controller und Handy rütteln jetzt bei Böen und in Gewitterzellen, bei Treffern, Blitzschlag, harter Landung, Wirbelringstadium, Vereisung, Störungen und beim Anlassen. Abschaltbar in den Einstellungen.',
       'Sardinien: Das Feuer wandert jetzt mit dem Wind. Zwei bis drei Fronten laufen auf verschiedene Dörfer zu, bei Mistral deutlich schneller – Sie entscheiden, wo zuerst gelöscht wird. Jeder Abwurf schwächt eine Front und hält sie auf; erreicht sie ein Dorf, brennt Haus um Haus (sichtbar im Dorf). Fronten, Laufrichtung und Wasserstellen stehen auf der Karte. Sind alle Dörfer verloren, ist der Auftrag gescheitert.',
       'Mehrspieler auf Sardinien: Jeder Transporthubschrauber hat seinen eigenen Löschbehälter (Pads H1, H2, H3) – beide können gleichzeitig schöpfen und löschen, bei zwei Hubschraubern gibt es drei Fronten. Geht ein Behälter verloren, kommt nach kurzer Zeit Ersatz, statt dass der Auftrag scheitert.',
+      'Neu im Hauptmenü: Kampagne – jede Karte erzählt in fünf zusammenhängenden Aufträgen ihre eigene Geschichte, z. B. der Vorposten vor dem Monsun, eine Schule in Afghanistan, die lange Nacht im Lindental oder fünf Tage Mistral. Bis zu drei Sterne je Auftrag (erfüllt, ohne Schaden, schnell); gute Vorarbeit hilft beim nächsten Teil. Der Fortschritt bleibt gespeichert, geschaffte Teile lassen sich wiederholen. Dazu zwei neue Abzeichen.',
     ],
     en: [
       'Vibration: controller and phone now shake in gusts and storm cells, on hits, lightning, hard landings, vortex ring state, icing, failures and during engine start. Can be switched off in the settings.',
       'Sardinia: the fire now moves with the wind. Two or three fronts head for different villages, much faster in a mistral – you decide where to drop first. Every drop weakens a front and holds it up; once it reaches a village, house after house burns (visible in the village). Fronts, direction and water sources are on the map. If all villages are lost, the mission fails.',
       'Multiplayer on Sardinia: every transport helicopter has its own water bucket (pads H1, H2, H3) – both can scoop and drop at the same time, and with two helicopters there are three fronts. If a bucket is lost, a replacement arrives after a short while instead of failing the mission.',
+      'New in the main menu: campaign – every map tells its own story in five connected missions, e.g. the outpost before the monsoon, a school in Afghanistan, the long night in Lindental or five days of mistral. Up to three stars per mission (completed, no damage, fast); good groundwork helps in the next part. Progress is saved and finished parts can be replayed. Plus two new badges.',
     ],
   },
   {

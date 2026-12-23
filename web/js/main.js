@@ -20,6 +20,7 @@ import { CHANGELOG, LATEST, seenId, markSeen, unseen, renderChangelog } from './
 import { WeatherSys } from './weather.js';
 import { Career, RANKS } from './career.js';
 import { Records } from './records.js';
+import { Campaign } from './campaign.js';
 import { Startup } from './startup.js';
 import { Haptics } from './haptics.js';
 import { WxHazards } from './wxHazards.js';
@@ -65,6 +66,7 @@ class Game {
     this.career = new Career(this);
     this.records = new Records(this);
     this.startup = new Startup(this);
+    this.campaign = new Campaign(this);
     this.state = 'loading';
     this.time = 0;
     this.role = 'solo';      // 'solo' | 'host' | 'client'
@@ -888,6 +890,7 @@ class Game {
     on('btn-tutorial', () => this.tutorial.open(0));
     on('btn-changelog', () => this.showChangelog(false));
     on('btn-school', () => this.openSchool());
+    on('btn-campaign', () => this.openCampaign());
     on('btn-records', () => { this.records.render($('records-body')); this.openPanel('records'); $('records-body').scrollTop = 0; });
     on('btn-changelog-all', () => this.showChangelog(false));
     on('btn-map', () => this.openMapList());
@@ -1149,8 +1152,10 @@ class Game {
   }
 
   // Auswahlliste (Flugschule, Hubschrauber): items = [{ name, info, on, done, pick }]
-  openPick(title, items) {
+  openPick(title, items, note = '') {
     $('pick-title').textContent = title;
+    $('pick-note').textContent = note;
+    $('pick-note').classList.toggle('hidden', !note);
     const box = $('pick-list');
     box.innerHTML = '';
     for (const it of items) {
@@ -1176,7 +1181,13 @@ class Game {
     })));
   }
 
-  startSchool(id) {
+  startSchool(id) { this.startSpecial((M) => { M.campNext = null; M.school = id; }, 'Laufenden Auftrag abbrechen und zur Flugschule?'); }
+  openCampaign() {
+    const C = this.campaign, items = C.items((i) => this.startSpecial((M) => { this.infantry = false; M.school = null; M.campNext = i; }, 'Laufenden Auftrag abbrechen und Kampagne fliegen?'));
+    this.openPick(`KAMPAGNE – ${C.name}`, items, C.finished ? 'Jede Karte hat ihre eigene Kampagne. Bis zu drei Sterne je Auftrag: erfüllt, ohne Schaden, schnell.' : C.def.intro[0]);
+  }
+  // Auftrag nach Wahl (Flugschule, Kampagne): laufenden Auftrag verwerfen, prep() setzt die Vorgabe
+  startSpecial(prep, ask) {
     const M = this.missions;
     const go = () => {
       const m = M.current;
@@ -1185,12 +1196,12 @@ class Game {
         this.helis.forEach((h) => h.updatePassengerDisplay && h.updatePassengerDisplay());
         M.retire(m);
       }
-      M.offers = null; M.nextTimer = -1; M.school = id;
+      M.offers = null; M.nextTimer = -1; prep(M);
       if (!this.started) { this.startGame(); return; }
       this.startGame();
       M.generate();
     };
-    if (M.current && M.phase === 'active' && this.started) this.askConfirm('Laufenden Auftrag abbrechen und zur Flugschule?', go);
+    if (M.current && M.phase === 'active' && this.started) this.askConfirm(ask, go);
     else go();
   }
 
@@ -1275,6 +1286,7 @@ class Game {
     $('btn-start-foot').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('off', ($('btn-start-foot').disabled = !!T.peaceful));
     $('btn-school').classList.toggle('hidden', this.role === 'client');
+    $('btn-campaign').classList.toggle('hidden', this.role === 'client' || !this.campaign.def);
     $('btn-host-foot').classList.toggle('hidden', !!T.peaceful);
     $('btn-mp').classList.toggle('hidden', false);
     $('btn-quit').classList.toggle('hidden', !this.started);
@@ -1592,6 +1604,7 @@ class Game {
       const extra = this.career.onResult(r, m, info);
       r = { ...r, lines: r.lines.concat(extra) };
     }
+    if (this.role !== 'client') { const cl = this.campaign.onResult(r, m, info); if (cl.length) r = { ...r, lines: r.lines.concat(cl) }; }
     // Persönliche Bestwerte und Abzeichen (jeder Modus)
     const rec = this.records.onResult(r, info);
     if (rec.length) r = { ...r, lines: r.lines.concat(rec) };

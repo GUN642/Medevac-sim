@@ -67,7 +67,7 @@ export const fire = {
     const g = M.game, w = g.world;
     const nh = transports(g).length;
     if (!FIRE_TXT[T.id] || !nh) return null;
-    const want = nh > 1 ? 3 : 2;
+    const want = M.campForce && M.campForce.fronts ? Math.max(M.campForce.fronts, nh > 1 ? 3 : 2) : nh > 1 ? 3 : 2;
     const path = (v, dx, dz, d) => {
       for (let s = 0; s <= d; s += 35) {
         const x = v.x - dx * s, z = v.z - dz * s;

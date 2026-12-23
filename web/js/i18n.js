@@ -740,6 +740,12 @@ const EN_T = {
   'Feldbrand bei {0} – das Feuer bedroht die Gehöfte': 'Field fire near {0} – the fire threatens the farms',
   'Buschfeuer bei {0} – der Wind treibt es auf das Dorf zu': 'Bush fire near {0} – the wind is driving it toward the village',
   'Brandstelle {0}': 'Fire site {0}',
+  'Leitstelle': 'Control', 'Übungsleitung': 'Exercise control', 'Bautrupp 2': 'Construction team 2', 'Gebirgspioniere 8': 'Mountain engineers 8', 'Fregatte „Sachsen“': 'Frigate “Sachsen”', 'Übungsleitung Kranich': 'Exercise control Crane',
+  'Ort': 'Location', '{0} liegt bei {1}': '{0} is near {1}',
+  'KAMPAGNE': 'CAMPAIGN', 'Kampagne': 'Campaign', 'KAMPAGNE {0}/5 – {1}': 'CAMPAIGN {0}/5 – {1}', 'KAMPAGNE – {0}': 'CAMPAIGN – {0}', 'Teil {0}/5 · {1}': 'Part {0}/5 · {1}', 'KAMPAGNE ABGESCHLOSSEN': 'CAMPAIGN COMPLETE',
+  'Vorarbeit': 'Groundwork', 'Gute Vorarbeit': 'Good groundwork', 'Dank Ihrer Vorarbeit sind die Feindstellungen bekannt · +150 Punkte': 'Thanks to your groundwork the enemy positions are known · +150 points', 'Gut vorbereitet dank des letzten Auftrags · +150 Punkte': 'Well prepared thanks to the last mission · +150 points',
+  'Dritter Stern': 'Third star', 'ohne Schaden und unter {0} min': 'no damage and under {0} min', 'Geschafft – noch einmal fliegen': 'Done – fly it again', 'Weiter mit der Geschichte': 'Continue the story', 'Beginnen': 'Begin', 'Erst den vorherigen Teil fliegen': 'Fly the previous part first', 'Von vorn beginnen': 'Start over', 'Neue Orte, neue Sterne': 'New places, new stars',
+  'Laufenden Auftrag abbrechen und Kampagne fliegen?': 'Abort the current mission and fly the campaign?', '{0} · {1}': '{0} · {1}', 'Kampagnenpilot': 'Campaign pilot', 'Eine Kampagne abschließen': 'Complete a campaign', 'Chronist': 'Chronicler', 'Die Kampagnen von 5 Karten abschließen': 'Complete the campaigns of 5 maps', 'Jede Karte hat ihre eigene Kampagne. Bis zu drei Sterne je Auftrag: erfüllt, ohne Schaden, schnell.': 'Every map has its own campaign. Up to three stars per mission: completed, no damage, fast.',
   'WALDBRAND': 'WILDFIRE', 'Einsatzleitung': 'Incident command',
   '{0}: {1} ist verloren – alle Bewohner sind evakuiert.': '{0}: {1} is lost – all residents have been evacuated.',
   'Die Macchia brennt an {0} Stellen – der Wind treibt das Feuer auf die Dörfer zu': 'The maquis is burning in {0} places – the wind is driving the fire towards the villages',
@@ -918,12 +924,20 @@ const EN_T = {
 };
 
 const exact = new Map(Object.entries(EN));
-const pats = Object.entries(EN_T).map(([de, en]) => {
+const mkPat = ([de, en]) => {
   const parts = de.split(/(\{\d\})/);
   const order = [];
   const src = parts.map((p) => { const m = p.match(/^\{(\d)\}$/); if (m) { order.push(+m[1]); return '([\\s\\S]*?)'; } return p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'); }).join('');
   return { re: new RegExp('^' + src + '$'), order, en, lit: de.replace(/\{\d\}/g, '').length };
-}).sort((a, b) => b.lit - a.lit);
+};
+const pats = Object.entries(EN_T).map(mkPat).sort((a, b) => b.lit - a.lit);
+
+// Weitere Texte anmelden (Kampagnen): Liste [deutsch, englisch]
+export function addTexts(list) {
+  for (const [de, en] of list) { if (/\{\d\}/.test(de)) pats.push(mkPat([de, en])); else exact.set(de, en); }
+  pats.sort((a, b) => b.lit - a.lit);
+  cache.clear();
+}
 
 const cache = new Map();
 function trCore(s, depth) {

@@ -26,6 +26,8 @@ const BADGES = [
   ['night', 'Nachtflieger', '3 Aufträge bei Nacht', (s) => s.night >= 3, (s) => [s.night, 3]],
   ['weather', 'Schlechtwetterpilot', 'Auftrag bei Gewitter, Schnee, Vereisung oder Nebel', (s, e) => e && e.badWeather],
   ['hours', 'Vielflieger', '5 Stunden Flugzeit', (s, e, g) => (g.stats.flightTime || 0) >= 5 * 3600, (s, e, g) => [Math.floor((g.stats.flightTime || 0) / 3600), 5]],
+  ['camp', 'Kampagnenpilot', 'Eine Kampagne abschließen', (s) => (s.camps || []).length >= 1],
+  ['camp5', 'Chronist', 'Die Kampagnen von 5 Karten abschließen', (s) => (s.camps || []).length >= 5, (s) => [(s.camps || []).length, 5]],
   ['school', 'Fluglehrer-Lob', 'Alle Übungen der Flugschule bestehen', (s) => (s.school || []).length >= 4, (s) => [(s.school || []).length, 4]],
 ];
 
@@ -62,6 +64,9 @@ export class Records {
     this.save();
     return lines;
   }
+
+  // vor onResult() aufgerufen: das Abzeichen erscheint im selben Ergebnis
+  onCampaign(id) { const c = this.s.camps || (this.s.camps = []); if (!c.includes(id)) c.push(id); this.save(); }
 
   onCrash() { this.s.streak = 0; this.s.clean = 0; this.save(); }
 
