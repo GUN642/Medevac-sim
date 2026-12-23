@@ -742,6 +742,7 @@ const EN_T = {
   'Brandstelle {0}': 'Fire site {0}',
   'Leitstelle': 'Control', 'Übungsleitung': 'Exercise control', 'Bautrupp 2': 'Construction team 2', 'Gebirgspioniere 8': 'Mountain engineers 8', 'Fregatte „Sachsen“': 'Frigate “Sachsen”', 'Übungsleitung Kranich': 'Exercise control Crane',
   'Ort': 'Location', '{0} liegt bei {1}': '{0} is near {1}',
+  'EINSATZ FORTSETZEN': 'RESUME MISSION', 'EINSATZ FORTSETZEN: {0}': 'RESUME MISSION: {0}', 'TOC: Willkommen zurück, {0}. Der Auftrag läuft weiter.': 'TOC: Welcome back, {0}. The mission continues.',
   'KAMPAGNE': 'CAMPAIGN', 'Kampagne': 'Campaign', 'KAMPAGNE {0}/5 – {1}': 'CAMPAIGN {0}/5 – {1}', 'KAMPAGNE – {0}': 'CAMPAIGN – {0}', 'Teil {0}/5 · {1}': 'Part {0}/5 · {1}', 'KAMPAGNE ABGESCHLOSSEN': 'CAMPAIGN COMPLETE',
   'Vorarbeit': 'Groundwork', 'Gute Vorarbeit': 'Good groundwork', 'Dank Ihrer Vorarbeit sind die Feindstellungen bekannt · +150 Punkte': 'Thanks to your groundwork the enemy positions are known · +150 points', 'Gut vorbereitet dank des letzten Auftrags · +150 Punkte': 'Well prepared thanks to the last mission · +150 points',
   'Dritter Stern': 'Third star', 'ohne Schaden und unter {0} min': 'no damage and under {0} min', 'Geschafft – noch einmal fliegen': 'Done – fly it again', 'Weiter mit der Geschichte': 'Continue the story', 'Beginnen': 'Begin', 'Erst den vorherigen Teil fliegen': 'Fly the previous part first', 'Von vorn beginnen': 'Start over', 'Neue Orte, neue Sterne': 'New places, new stars',

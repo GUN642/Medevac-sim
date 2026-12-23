@@ -45,7 +45,9 @@ Sommer in der Gallura (Nordostküste Sardiniens): Granithügel mit dichter Macch
 und Steilküsten, eine Lagune (Stagno) und ein Stausee, Dörfer mit Terrakottadächern und Nuraghen. Ein trockener
 Mistral weht. Hauptaufgabe ist die **Waldbrandbekämpfung**: Löschwasserbehälter („Bambi Bucket“) an der Elibase
 anschlagen, im Meer, in der Lagune oder im Stausee tief schweben, bis er voll ist, und über dem Brand unter 50 m
-abwerfen. Das Feuer breitet sich aus, wenn man zu lange braucht; die Rauchsäule ist weithin sichtbar. Dazu kommen
+abwerfen. Es brennt an mehreren Fronten, die mit dem Mistral auf die Dörfer zuwandern: Jeder Abwurf schwächt eine
+Front und hält sie auf, erreicht sie ein Dorf, brennt Haus um Haus. Im Mehrspieler hat jeder Transporthubschrauber
+(bis zu drei) seinen eigenen Behälter. Dazu kommen
 Rettungsflüge für Verletzte, das Absetzen von Löschtrupps (auch per Abseilen), Suche nach Vermissten und
 Erkundungsflüge. Hubschrauber: CH-47, UH-60, NH90, H145, Mi-8 – Friedensbetrieb, ohne Feinde.
 
@@ -126,11 +128,26 @@ der Host Karte und Hubschrauber vor (zweite Maschine frei wählbar); Gäste wech
 
 Alle Einsatzorte liegen mindestens 3 km von der FOB entfernt – der Treibstoff will eingeteilt werden.
 
+### Kampagnen
+
+Im Hauptmenü **KAMPAGNE**: Jede Karte erzählt in fünf zusammenhängenden Aufträgen eine eigene Geschichte rund um zwei
+feste Orte. Je Auftrag gibt es bis zu drei Sterne (erfüllt, ohne Schaden, unter der Zeitvorgabe). Ab zwei Sternen hilft
+die gute Vorarbeit beim nächsten Teil: +150 Punkte, dazu sind Feindstellungen von Anfang an markiert. Ein gescheiterter
+Teil wird wiederholt, geschaffte Teile lassen sich noch einmal fliegen. Der Fortschritt wird lokal gespeichert; im
+Mehrspieler führt ihn der Host. Texte und Ablauf stehen in `web/js/campaign.js`.
+
+### Einsatz fortsetzen
+
+Im Einzelspieler wird der laufende Auftrag alle fünf Sekunden und beim Wechsel in den Hintergrund lokal gesichert.
+Beendet das System die App (oder wird die Seite neu geladen), steht im Hauptmenü ganz oben **EINSATZ FORTSETZEN** – bei
+Bedarf mit Kartenwechsel. Hubschrauber, Passagiere, Außenlast, Gegner, Brandfronten und Konvoi stehen wieder wie zuvor.
+Aufträge als Infanterie beginnen dabei wieder beim Briefing; nach einem Absturz gibt es nichts fortzusetzen.
+
 ### Flugschule, Bestwerte und Abzeichen
 
 Im Hauptmenü **FLUGSCHULE**: vier Übungen mit Fluglehrer und Bewertung – Präzisions-Schwebeflug über
 Markierungskegeln, Hanglandung (6–13°), Außenlast und Autorotation. **BESTWERTE & ABZEICHEN** zeigt Bestwert und
-Bestzeit je Auftragsart, Serien und 16 Abzeichen mit Fortschritt (gilt in jedem Modus).
+Bestzeit je Auftragsart, Serien und 18 Abzeichen mit Fortschritt (gilt in jedem Modus).
 
 ### Wetter mit Folgen und Anlassverfahren
 
@@ -200,6 +217,11 @@ wird das Zielen gebremst, beim Zielen oder Feuern zieht das Visier sanft auf ihn
 Für die Maussteuerung einmal ins Bild klicken (Esc gibt die Maus wieder frei). Mit gedrückter rechter Maustaste
 schwenkt die Kamera. Der **Flugassistent** hält bei losgelassenem Stick Höhe und Position und bremst die Sinkrate
 kurz vor dem Aufsetzen.
+
+### Vibration
+
+Treffer, harte Landungen, Blitzschlag und das Rütteln im Wirbelringstadium sind am Controller und am Handy spürbar.
+Abschaltbar unter **EINSTELLUNGEN**.
 
 ## Ersatz- und Reserve-Hubschrauber
 

@@ -21,6 +21,7 @@ import { WeatherSys } from './weather.js';
 import { Career, RANKS } from './career.js';
 import { Records } from './records.js';
 import { Campaign } from './campaign.js';
+import { Resume } from './resume.js';
 import { Startup } from './startup.js';
 import { Haptics } from './haptics.js';
 import { WxHazards } from './wxHazards.js';
@@ -67,6 +68,7 @@ class Game {
     this.records = new Records(this);
     this.startup = new Startup(this);
     this.campaign = new Campaign(this);
+    this.resume = new Resume(this);
     this.state = 'loading';
     this.time = 0;
     this.role = 'solo';      // 'solo' | 'host' | 'client'
@@ -234,9 +236,10 @@ class Game {
 
     window.addEventListener('resize', () => this.onResize());
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) { if (this.state === 'playing' && this.role === 'solo') this.pause(true); this.audio.suspend(); this.music.pause(true); }
+      if (document.hidden) { this.resume.save(); if (this.state === 'playing' && this.role === 'solo') this.pause(true); this.audio.suspend(); this.music.pause(true); }
       else if (this.state === 'playing') { this.audio.resume(); this.music.pause(false); }
     });
+    window.addEventListener('pagehide', () => this.resume.save());
     this.setupUI();
     this.onResize();
     $('loading').classList.add('hidden');
@@ -259,6 +262,7 @@ class Game {
     }
     this.last = performance.now();
     window.game = this; // für Debugging
+    this.resume.auto();
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
@@ -885,6 +889,7 @@ class Game {
     on('btn-start', () => { this.infantry = false; this.startGame(); });
     on('btn-start-foot', () => { this.infantry = true; this.startGame(); if (this.seat !== 'foot') this.wantSeat(this.myHeli, 'foot'); });
     on('btn-continue', () => this.startGame());
+    on('btn-resume', () => this.resume.go());
     on('btn-help', () => this.openPanel('help'));
     this.tutorial = new Tutorial(this);
     on('btn-tutorial', () => this.tutorial.open(0));
@@ -1282,6 +1287,10 @@ class Game {
     this.updateTouchVisibility();
     $('menu').classList.remove('hidden');
     $('btn-continue').classList.toggle('hidden', !this.started);
+    const rl = !this.started && this.role === 'solo' ? this.resume.label() : null;
+    $('btn-resume').classList.toggle('hidden', !rl);
+    if (rl) $('btn-resume').textContent = rl;
+    $('btn-start').classList.toggle('primary', !rl);
     $('btn-start').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('hidden', !!this.started);
     $('btn-start-foot').classList.toggle('off', ($('btn-start-foot').disabled = !!T.peaceful));
@@ -2143,6 +2152,7 @@ class Game {
       for (const hh of this.helis) { const d = this.camera.position.distanceTo(hh.pos); if (d < ad) { ad = d; ah = hh; } }
     }
     this.audio.update(ah, !onFoot && (this.seat !== 'pilot' || this.camMode === 'cockpit'), critical, this.time, ad);
+    this.resume.tick(dt);
     if (this.time - (this.lastSave || 0) > 30) { this.lastSave = this.time; this.saveStats(); }
   }
 

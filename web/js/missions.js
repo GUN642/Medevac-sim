@@ -598,6 +598,7 @@ export class Missions {
     if (!m || this.phase !== 'briefing') return;
     const g = this.game, U = g.units, w = g.world;
     if (g.role === 'client') { g.net.send({ t: 'accept', id: m.id }); g.hud.hideBriefing(); return; }
+    if (g.resume) g.resume.keep(m);
     this.phase = 'active';
     if (this.offers) { this.offers = null; this.remember(m.to); }
     m.acceptTime = g.time;
@@ -1090,7 +1091,7 @@ export class Missions {
     if (threat && !C.wasThreat) g.radio(`${m.unit}: Feuerüberfall! Konvoi hält – Feind ${dirName(bearing(lp.x, lp.z, foes[0].x, foes[0].z))} von uns!`, m.unit, true);
     if (!threat && C.wasThreat) g.radio(`${m.unit}: Feind niedergekämpft – Konvoi fährt weiter.`, m.unit);
     C.wasThreat = threat > 0;
-    m.killed = g.units.enemies.filter((e) => e.missionId === m.id && !e.alive).length;
+    m.killed = (m.killed0 || 0) + g.units.enemies.filter((e) => e.missionId === m.id && !e.alive).length;
     // Fahren oder halten
     const vt = C.started && !threat && !C.noCover ? 8 : 0;
     C.v += clamp(vt - C.v, -4 * dt, 1.5 * dt);
@@ -1505,6 +1506,7 @@ export class Missions {
   }
 
   retire(m) {
+    if (this.game.resume && this.game.role !== 'client') this.game.resume.clear();
     // Brand: Ruinen und Rauch bleiben, bis alle weit weg sind; die Behälter verschwinden sofort
     if (m.fire) this.dropLoads(m);
     this.stale.push({ m, points: m.fire ? m.fire.fronts.map((f) => ({ x: f.x, z: f.z })) : [m.from, m.to].filter((p) => p.kind === 'site') });
@@ -1547,6 +1549,73 @@ export class Missions {
       this.nextTimer = 8;
       this.changed();
     }
+  }
+
+  // ------------------------------------------------------------ Einsatz sichern und fortsetzen (resume.js)
+  // Alles, was nicht in m selbst steht: Wartende, Gegner, Lasten, Konvoi
+  saveState() {
+    const g = this.game, m = this.current, U = g.units, r = (v) => Math.round(v * 10) / 10;
+    const C = this.convoys.get(m.id), h = g.heli, loads = [];
+    for (const [k, L] of this.slings || []) if (k === m.id || k.startsWith(m.id + '#')) loads.push([k.slice(m.id.length), r(L.pos.x), Math.round(L.pos.y * 100) / 100, r(L.pos.z), Math.round(L.yaw * 100) / 100]);
+    return {
+      dmg: this.teamDamage() - m.damage0,
+      cabin: h.passengers.filter((p) => p.missionId === m.id).map((p) => p.type),
+      wait: U.pax.filter((u) => u.missionId === m.id).map((u) => [u.kind, r(u.x), r(u.z)]),
+      en: U.enemies.filter((e) => e.alive && e.missionId === m.id).map((e) => ({ x: r(e.x), z: r(e.z), h: e.heavy ? 1 : 0, v: e.vehicle ? 1 : 0, r: e.range, hp: e.hp, rv: Math.round(e.reveal || 0), a: e.advance || null, d: e.dest || null, o: e.roam ? 1 : 0 })),
+      loads, conv: C ? { on: C.started, v: C.vehs.map((v) => [r(v.s), Math.round(v.hp), v.dead ? 1 : 0]) } : null,
+    };
+  }
+
+  restore(data, phase, s) {
+    const g = this.game, U = g.units, w = g.world;
+    const m = Object.assign(data, { emitters: [], smokePopped: {}, strobe: {} });
+    this.current = m;
+    this.phase = phase;
+    if (phase === 'briefing') { g.hud.showBriefing(m, this.describe(m)); return; }
+    m.damage0 = this.teamDamage() - (s.dmg || 0);
+    const h = g.heli;
+    for (const t of s.cabin) h.addPassenger({ type: t, missionId: m.id });
+    for (const [k, x, z] of s.wait) U.spawnPassenger(k, x, z, m.id);
+    if (m.type === 'winch') {
+      this.spawnRoof(m);
+      const R = this.roofs.get(m.id);
+      for (let i = 0; i < m.boarded && R.figs.length; i++) g.scene.remove(R.figs.pop().group);
+      m.winch.phase = 'down'; m.winch.len = 0;
+    }
+    if (m.type === 'convoy' && s.conv) {
+      const C = this.buildConvoy(m);
+      C.started = s.conv.on;
+      m.killed0 = m.killed || 0;
+      s.conv.v.forEach(([q, hp], i) => { C.vehs[i].s = q; C.vehs[i].hp = hp; });
+      this.placeConvoy(C, m);
+      s.conv.v.forEach(([, , dead], i) => { if (dead) { C.vehs[i].dead = true; C.vehs[i].obj.material = this._wreckMat || (this._wreckMat = new THREE.MeshLambertMaterial({ color: 0x2a2624 })); } });
+    }
+    if (m.type === 'sling') this.mirrorSlingLoad(m);
+    if (m.type === 'fire') m.buckets.forEach((S, i) => EXTRA.fire.setMass(S, EXTRA.fire.load(this, m, i)));
+    if (m.type === 'fire' || m.type === 'train') EXTRA[m.type].sync(this, m);
+    for (const [k, x, y, z, yaw] of s.loads) {
+      const L = this.slings && this.slings.get(m.id + k);
+      if (L) { L.pos.set(x, y, z); L.vel.set(0, 0, 0); L.yaw = yaw; }
+    }
+    if (m.drill) m.drill.stage = 'climb';
+    if (m.wreckInfo) this.buildWreck(m);
+    for (const end of ['from', 'to']) {
+      const p = m[end];
+      if (p.kind !== 'site' || p.remote || m.type === 'csar') continue;
+      const hard = p.site && p.site.hard;
+      for (const d of U.spawnDefenders(hard ? { ...p, hard, r: p.site.r } : p, hard ? 3 : 5, m.id)) if (m.hotAt === end) d.engage = true;
+    }
+    for (const e of s.en) {
+      const at = { missionId: m.id, rMin: 0, rMax: 0, nearFob: true };
+      const u = (e.v ? U.spawnVehicles(e.x, e.z, 1, at) : U.spawnEnemies(e.x, e.z, 1, { ...at, heavy: !!e.h }))[0];
+      if (!u) continue;
+      u.range = e.r; u.reveal = e.rv;
+      if (e.hp != null) u.hp = e.hp;
+      if (e.a) u.advance = e.a;
+      if (e.v) { u.dest = e.d; u.roam = !!e.o; }
+    }
+    if (ESCORTED.includes(m.type)) g.air.escort(g.myHeli, m.id);
+    g.hud.hideBriefing();
   }
 
   // ------------------------------------------------------------ Netzwerk (Client-Spiegel)
