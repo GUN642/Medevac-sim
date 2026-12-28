@@ -207,8 +207,14 @@ body.touch .lbl { font-size: 8px; }
 body.touch #radio { left: 50%; transform: translateX(-50%); bottom: 26px; top: auto; width: min(420px, 42vw); }
 body.touch .radio-line { font-size: 10px; padding: 2px 6px; }
 body.touch #seat-label { bottom: 4px; top: auto; left: 50%; right: auto; transform: translateX(-50%); font-size: 10px; padding: 2px 8px; }
-body.touch #touch-buttons { top: 108px; gap: 4px; }
+body.touch #touch-buttons { top: 108px; gap: 4px; flex-wrap: wrap-reverse; max-height: calc(100vh - 112px); }
+/* Pause und HUD fest links neben der Minikarte – immer erreichbar, auch auf niedrigen Bildschirmen */
+#top-buttons { position: absolute; top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 180px); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; }
+body.touch #top-buttons { top: max(6px, env(safe-area-inset-top)); right: calc(max(6px, env(safe-area-inset-right)) + 102px); }
+#top-buttons button { font-size: 12px; padding: 10px 6px; min-width: 58px; letter-spacing: 1px; background: rgba(40, 46, 26, 0.75); }
 body.touch #touch-buttons button { font-size: 10px; padding: 6px 6px; min-width: 70px; }
+#btn-marks { border-color: var(--amber); }
+body.no-marks #btn-marks { border-color: rgba(216, 207, 168, 0.35); opacity: 0.6; text-decoration: line-through; }
 body.touch .stick-zone .base { top: 66%; }
 body.touch #btn-fire { right: 17%; bottom: 10%; width: 88px; height: 88px; font-size: 15px; }
 body.touch #hint { font-size: 11px; bottom: 18%; }

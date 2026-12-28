@@ -6,6 +6,21 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-28b', date: '28.12.2026',
+    de: [
+      'Behoben: Der Knopf FORTSETZEN im Pausenmenü reagiert wieder.',
+      'Neuer Knopf HUD am Bildschirmrand (Tastatur: U, auch in den Einstellungen): schaltet die Markierungen im Gelände ab – Landezone, FOB, andere Hubschrauber, Freund und Feind. Kompass, Richtung und Entfernung bleiben; auch die Minikarte zeigt dann nur Gelände, FOB und die eigene Position. Die Landezone erkennen Sie am Rauch, nachts am Blitzlicht.',
+      'Rauchzeichen steigen höher auf und sind aus größerer Entfernung zu sehen.',
+      'Handy: Die Knöpfe Pause und HUD sitzen jetzt fest neben der Minikarte. Bisher rutschte Pause auf niedrigen Bildschirmen unten aus dem Bild.',
+    ],
+    en: [
+      'Fixed: the RESUME button in the pause menu responds again.',
+      'New HUD button at the edge of the screen (keyboard: U, also in the settings): turns off the markers in the terrain – landing zone, FOB, other helicopters, friend and foe. Compass, bearing and range stay; the minimap then only shows terrain, FOB and your own position. Find the landing zone by its smoke, or by its strobe at night.',
+      'Smoke signals rise higher and can be seen from farther away.',
+      'Phone: the Pause and HUD buttons now sit next to the minimap. Previously Pause slipped off the bottom on low screens.',
+    ],
+  },
+  {
     id: '2026-12-28', date: '28.12.2026',
     de: [
       'Neue Grafik auf allen Karten: räumliche Wolken, die von der Sonne beleuchtet werden, übers Gebiet ziehen und Schatten auf den Boden werfen, dazu Bodennebel in feuchten Gegenden und ein Himmel, der am Horizont sauber in den Dunst übergeht. Ferne Berge verblassen jetzt in die Himmelsfarbe.',

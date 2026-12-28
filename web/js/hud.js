@@ -353,7 +353,7 @@ export class HUD {
       ms.style.display = g.input.mouseFlying ? 'block' : 'none';
       if (g.input.mouseFlying) ms.firstElementChild.style.transform = `translate(${(g.input.mRoll || 0) * 40}px, ${-g.input.mPitch * 40}px)`;
     }
-    this.drawMinimap(heading, wp);
+    this.drawMinimap(heading, g.marksOn() ? wp : null);
     if (this.mapOpen) this.drawFullMap();
   }
 
@@ -416,14 +416,15 @@ export class HUD {
     // Landezonen
     c.strokeStyle = 'rgba(255,255,255,0.5)';
     c.lineWidth = 1;
-    for (const s of w.sites) { const [x, y] = toS(s.x, s.z); if (x > -5 && x < S + 5 && y > -5 && y < S + 5) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.stroke(); } }
+    const marks = g.marksOn();   // ohne Markierungen zeigt die Minikarte nur Gelände, FOB und die eigene Position
+    if (marks) for (const s of w.sites) { const [x, y] = toS(s.x, s.z); if (x > -5 && x < S + 5 && y > -5 && y < S + 5) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.stroke(); } }
     // FOB
     const [fx, fy] = toS(w.fob.x, w.fob.z);
     c.fillStyle = '#5fb4ff';
     c.fillRect(fx - 5, fy - 5, 10, 10);
     // Feinde (aufgeklärt)
     c.fillStyle = '#ff4a3a';
-    for (const e of g.units.enemies) {
+    if (marks) for (const e of g.units.enemies) {
       if (!e.alive || e.reveal <= 0) continue;
       const [x, y] = toS(e.x, e.z);
       if (x > 0 && x < S && y > 0 && y < S) c.fillRect(x - 2, y - 2, 4, 4);
@@ -438,7 +439,7 @@ export class HUD {
       c.stroke();
     }
     // anderer Hubschrauber
-    for (const o of g.helis) {
+    if (marks) for (const o of g.helis) {
       if (o === g.heli && g.seat !== 'foot') continue;
       const [ox, oy] = toS(o.pos.x, o.pos.z);
       c.fillStyle = '#8fe0ff';
@@ -636,6 +637,8 @@ export class HUD {
   // Bildschirmmarker für Wegpunkt und FOB
   updateMarkers(wp) {
     const g = this.game;
+    // Markierungen abgeschaltet: nur der Kompass zeigt Richtung und Entfernung
+    if (!g.marksOn()) { for (const k of ['marker', 'fob-marker', 'heli-marker']) this.placeMarker(this.el[k], 0, 0, 0, '', false); return; }
     // aktuelle Kamera (inkl. Kopfbewegung) – sonst hängt die Markierung ein Bild hinterher und schwimmt
     let cam = g.camera;
     cam.updateMatrixWorld();

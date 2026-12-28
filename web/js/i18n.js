@@ -447,6 +447,10 @@ const EN = {
   'TRIEBWERKSAUSFALL! Technischer Defekt – Autorotation einleiten, Notlandefläche suchen!': 'ENGINE FAILURE! Technical fault – enter autorotation, find a landing spot!',
   'Getriebe-Chip-Warnung! Späne im Getriebeöl – sofort landen, bevor das Getriebe blockiert (ca. 90 s)!': 'Transmission chip light! Metal in the gearbox oil – land immediately before the transmission seizes (approx. 90 s)!',
   'FEUERWARNUNG TRIEBWERK! Löschanlage ausgelöst – sofort landen, wir haben unter einer Minute!': 'ENGINE FIRE WARNING! Extinguisher fired – land immediately, we have less than a minute!',
+  'Markierungen im Gelände (Landezone, FOB, Freund/Feind) – aus: nur Kompass, Landezone am Rauch erkennen (Knopf HUD / Taste U)': 'Markers in the terrain (landing zone, FOB, friend/foe) – off: compass only, find the landing zone by its smoke (HUD button / U key)',
+  'HUD: Markierungen im Gelände an/aus': 'HUD: terrain markers on/off', 'Markierungen im Gelände an/aus': 'Terrain markers on/off',
+  'Markierungen im Gelände an': 'Terrain markers on', 'Markierungen im Gelände aus – Landezone am Rauch erkennen': 'Terrain markers off – find the landing zone by its smoke',
+  'Landezone ist mit Blitzlicht markiert.': 'Landing zone is marked with a strobe.', 'Landezone ist mit Rauch markiert ({0}).': 'Landing zone is marked with smoke ({0}).',
   'Technische Störungen im Flug (Triebwerk, Getriebe, Brand – Notlandung)': 'Technical failures in flight (engine, transmission, fire – forced landing)',
   // ------------------------------------------------------------ Spezialkräfte-Einsätze, Miniguns
   'Starre Miniguns (UH-1C, Pilot)': 'Fixed miniguns (UH-1C, pilot)', 'MINIGUN': 'MINIGUN',

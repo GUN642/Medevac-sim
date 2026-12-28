@@ -86,15 +86,17 @@ export class Units {
   updateMarkers() {
     const g = this.game, cam = g.camera.position;
     const list = g.role === 'client' ? this.mirror.values() : [this.pax, this.walkers, this.friendlies, this.enemies].flat();
+    const on = g.marksOn();
     for (const u of list) {
       const s = u.marker;
       if (!s) continue;
-      s.visible = u.alive !== false && !u.hidden && u.obj.visible;
+      s.visible = on && u.alive !== false && !u.hidden && u.obj.visible;
       if (s.visible) placeMarker(s, cam, u.obj.position.x, u.obj.position.y + u.markerY, u.obj.position.z, u.markerY);
     }
     for (const a of g.avatars.values()) {
+      if (a.label) a.label.visible = on;
       if (!a.marker) continue;
-      a.marker.visible = a.active && a.alive && a.group.visible;
+      a.marker.visible = on && a.active && a.alive && a.group.visible;
       if (a.marker.visible) placeMarker(a.marker, cam, a.pos.x, a.pos.y + 2.9, a.pos.z, 2.9);
     }
   }

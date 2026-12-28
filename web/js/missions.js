@@ -769,6 +769,16 @@ export class Missions {
     return { x: m.to.x, z: m.to.z, y: m.to.y, label: m.to.short, radius: m.to.kind === 'fob' ? 12 : m.to.kind === 'rope' ? 25 : 45, water: m.to.kind === 'water', winch: m.to.kind === 'rope', hoverY: m.to.kind === 'rope' ? m.to.y + 24 : undefined };
   }
 
+  // Landezone, an der sonst kein Rauch steht (Spezialkräfte, Abseilpunkt, Wasser) – für die Anzeige ohne Geländemarkierungen
+  unmarkedLz(h = this.game.heli) {
+    const m = this.current;
+    if (!m || this.phase !== 'active' || !m.noSmoke) return null;
+    if (m.type === 'sof') return m.sof.infil !== 'veh' && (m.sof.stage === 'infil' || m.sof.stage === 'exfil') ? this.waypoint(h) : null;
+    const p = m[this.target(h)];
+    // nachts steht dort bereits ein Blitzlicht
+    return p && !this.game.nightSys.night && (p.kind === 'site' || p.kind === 'rope' || p.kind === 'water') ? p : null;
+  }
+
   update(dt) {
     const g = this.game, m = this.current, helis = g.helis;
     this.updateBoats(dt);

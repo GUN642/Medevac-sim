@@ -203,6 +203,7 @@ Minute bis zur Explosion). Jede Störung zwingt zur Landung – außerhalb der F
 | Besatzung / Platz wechseln | X | ⊖ | Taste CREW |
 | Schütze: zielen / feuern | Maus / Linksklick (Rechtsklick Zoom) | Stick / ZR (ZL Zoom) | Wischen / FEUER |
 | Kamera · Karte · Pause | C · M · Esc | Ⓨ · Ⓧ · ⊕ | Tasten am Rand |
+| HUD: Markierungen im Gelände an/aus | U | Einstellungen | Taste HUD |
 | Auftrag annehmen | Enter | Ⓐ | Antippen |
 
 **Tastatur:** Das Kollektiv wirkt wie ein echter Hebel – Steigen/Sinken nur antippen, die Stellung bleibt (weiße Marke
@@ -217,6 +218,10 @@ wird das Zielen gebremst, beim Zielen oder Feuern zieht das Visier sanft auf ihn
 Für die Maussteuerung einmal ins Bild klicken (Esc gibt die Maus wieder frei). Mit gedrückter rechter Maustaste
 schwenkt die Kamera. Der **Flugassistent** hält bei losgelassenem Stick Höhe und Position und bremst die Sinkrate
 kurz vor dem Aufsetzen.
+
+**HUD aus:** Die Markierungen im Gelände (Landezone, FOB, andere Hubschrauber, Freund/Feind) verschwinden, die
+Minikarte zeigt nur noch Gelände, FOB und die eigene Position. Kompass, Richtung und Entfernung bleiben. Die Landezone
+ist ab etwa 1300 m am Rauch zu erkennen, nachts am Blitzlicht.
 
 ### Vibration
 

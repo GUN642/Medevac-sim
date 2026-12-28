@@ -1004,7 +1004,7 @@ class Game {
     on('btn-quit', () => this.quitGame(false));
     on('confirm-yes', () => { $('confirm').classList.add('hidden'); const f = this.confirmYes; this.confirmYes = null; if (f) f(); });
     on('confirm-no', () => { $('confirm').classList.add('hidden'); this.confirmYes = null; this.focusFirst($('menu')); });
-    on('btn-resume', () => this.pause(false));
+    on('btn-unpause', () => this.pause(false));
     on('btn-pause-help', () => this.openPanel('help'));
     on('btn-pause-settings', () => this.openPanel('settings'));
     on('btn-pause-menu', () => { $('pause').classList.add('hidden'); this.showMenu(); });
@@ -1077,6 +1077,9 @@ class Game {
     if ($('set-iontoken')) { $('set-iontoken').value = userIonToken(); $('set-iontoken').addEventListener('change', (e) => setUserIonToken(e.target.value)); }
     if ($('set-gkey')) { $('set-gkey').value = googleKey(); $('set-gkey').addEventListener('change', (e) => setGoogleKey(e.target.value)); }
     bind('set-volume', 'volume', Number, (v) => this.audio.setVolume(v));
+    if (s.marks === undefined) s.marks = true;
+    bind('set-marks', 'marks', Boolean, () => this.applyMarks());
+    this.applyMarks();
     bind('set-footview', 'footView', String);
     bind('set-aimassist', 'aimAssist', String);
     if (s.realism === undefined) s.realism = true;
@@ -1794,6 +1797,7 @@ class Game {
       // Kartenauswahl (Google 3D) hat eine eigene Controller-/Tastatursteuerung
       if (this.picker && this.picker.isOpen()) { this.picker.action(a); continue; }
       if (a === 'chat' && this.state !== 'menu') { this.comms.openChat(); continue; }
+      if (a === 'marks') { if (this.state === 'playing') this.toggleMarks(); continue; }
       if (a === 'music') { if (this.state === 'playing' && document.body.dataset.theme === 'vietnam') this.music.toggle(); continue; }
       const blocking = !$('confirm').classList.contains('hidden') || this.state === 'menu' || this.state === 'paused' || this.hud.briefOpen || this.crashShown || this.hud.crewOpen || !$('lobby').classList.contains('hidden');
       if (blocking) {
@@ -2227,6 +2231,7 @@ class Game {
       cameraLabel: this.seat === 'pilot' ? (this.camMode === 'chase' ? 'Außenansicht' : 'Cockpit') : '',
     });
     this.updateWaypointBeam();
+    this.updateLzSmoke();
     this.nightSys.update(onFoot ? null : h);
     // Brownout: Sicht trübt sich beim Schweben über Sand (nur im/am eigenen Hubschrauber)
     const bo = Math.max(!onFoot && !h.crashed ? h.brownout || 0 : 0, (this.storm || 0) * 0.55);
@@ -2264,6 +2269,35 @@ class Game {
 
   saveStats() { PF.saveStats(this.stats); }
 
+  // Markierungen im Gelände (Landezone, FOB, Freund/Feind) an/aus – Kompass mit Richtung und Entfernung bleibt
+  marksOn() { return this.settings.marks !== false; }
+  applyMarks() { document.body.classList.toggle('no-marks', !this.marksOn()); }
+  toggleMarks() {
+    this.settings.marks = !this.marksOn();
+    PF.saveSettings(this.settings);
+    $('set-marks').checked = this.settings.marks;
+    this.applyMarks();
+    this.radioOnce('marks', 0.3, this.marksOn() ? 'Markierungen im Gelände an' : 'Markierungen im Gelände aus – Landezone am Rauch erkennen', 'Crew', false, true);
+  }
+
+  // Ohne Markierungen muss jede Landezone sichtbar sein: Rauch (nachts Blitzlicht) auch dort, wo sonst keiner geworfen wird (nur eigene Anzeige)
+  updateLzSmoke() {
+    let p = null, col = 'gelb';
+    if (!this.marksOn()) {
+      p = this.myPickup || this.recovery.waypoint();
+      if (!p) { p = this.missions.unmarkedLz(); if (p) col = this.missions.current.smoke; }
+      const v = this.viewer();
+      if (p && dist2(p.x, p.z, v.pos.x, v.pos.z) > 1300 && !this.lzSmoke) p = null;
+    }
+    const cur = this.lzSmoke;
+    if (cur && p && dist2(cur.x, cur.z, p.x, p.z) < 5) return;
+    if (cur) { this.effects.removeEmitter(cur.e); this.lzSmoke = null; }
+    if (!p) return;
+    const x = p.x + 4, y = Math.max(0, this.world.height(x, p.z)), night = this.nightSys.night;
+    this.lzSmoke = { x: p.x, z: p.z, e: night ? this.effects.strobe(x, y, p.z) : this.effects.smokeGrenade(x, y, p.z, col) };
+    this.radio(night ? 'Landezone ist mit Blitzlicht markiert.' : `Landezone ist mit Rauch markiert (${col}).`, 'Funk', false, true);
+  }
+
   updateWaypointBeam() {
     if (!this.beam) {
       const mat = new THREE.MeshBasicMaterial({ color: 0xffd257, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
@@ -2276,8 +2310,8 @@ class Game {
       this.scene.add(this.ring);
     }
     const wp = this.missions.waypoint();
-    this.beam.visible = this.ring.visible = !!wp;
-    if (!wp) return;
+    this.beam.visible = this.ring.visible = !!wp && this.marksOn();
+    if (!this.beam.visible) return;
     const h = this.heli;
     const d = dist2(h.pos.x, h.pos.z, wp.x, wp.z);
     this.beam.position.set(wp.x, wp.y + 200, wp.z);

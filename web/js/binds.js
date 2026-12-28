@@ -48,6 +48,7 @@ export const BIND_DEFS = [
   { id: 'num6', label: 'Waffe 6', def: ['Digit6'] },
   { id: 'seat-next', label: 'Nächster Sitz', def: ['Tab'] },
   { id: 'map', label: 'Karte', def: ['KeyM'] },
+  { id: 'marks', label: 'HUD: Markierungen im Gelände an/aus', def: ['KeyU'] },
   { id: 'radio', label: 'Auftrag anzeigen', def: ['KeyT'] },
   { id: 'crew', label: 'Besatzung', def: ['KeyX'] },
   { id: 'airsupport', label: 'Luftunterstützung', def: ['KeyL'] },

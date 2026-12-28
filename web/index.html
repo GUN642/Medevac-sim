@@ -82,7 +82,10 @@
     <button data-action="use" class="use-btn">EIN/AUS</button>
     <button data-action="chat" class="mp-only">CHAT</button>
     <button data-action="music" class="vn-only music-btn">♫ MUSIK</button>
+  </div>
+  <div id="top-buttons">
     <button data-action="pause">❚❚</button>
+    <button data-action="marks" id="btn-marks">HUD</button>
   </div>
   <div id="foot-buttons" class="foot-only">
     <button data-action="wnext">WAFFE</button>
@@ -150,7 +153,7 @@
 <div id="pause" class="overlay dim hidden">
   <h1>PAUSE</h1>
   <div class="menu-buttons">
-    <button id="btn-resume" class="primary">FORTSETZEN</button>
+    <button id="btn-unpause" class="primary">FORTSETZEN</button>
     <button id="btn-pause-help">STEUERUNG</button>
     <button id="btn-pause-settings">EINSTELLUNGEN</button>
     <button id="btn-pause-menu">HAUPTMENÜ</button>
@@ -243,6 +246,7 @@
         <tr><th>X</th><td>Besatzung / Platz wechseln (Mehrspieler)</td></tr>
         <tr><th>C</th><td>Außenansicht / Cockpit</td></tr>
         <tr><th>M</th><td>Karte</td></tr>
+        <tr><th>U</th><td>HUD: Markierungen im Gelände an/aus</td></tr>
         <tr><th>T</th><td>Aktuellen Auftrag anzeigen</td></tr>
         <tr><th>Enter</th><td>Auftrag annehmen</td></tr>
         <tr><th>Esc / P</th><td>Pause</td></tr>
@@ -274,6 +278,7 @@
         <tr><th>Zu Fuß</th><td>Links laufen, rechts wischen oder FEUER ziehen zum Zielen · WAFFE · LADEN · ZOOM · DUCKEN · ANSICHT · EIN/AUS · ABHOLUNG</td></tr>
         <tr><th>KAMERA · KARTE · AUFTRAG</th><td>Ansicht wechseln · Karte · Briefing zeigen</td></tr>
         <tr><th>ABSTAND</th><td>Außenansicht: Abstand zum Hubschrauber</td></tr>
+        <tr><th>HUD</th><td>Markierungen im Gelände an/aus</td></tr>
         <tr><th>VR-Brille (Einstellungen)</th><td>3D-Bild nebeneinander für XR-Brillen im 3D-Modus; mit Head-Tracking umsehen (Pilot) bzw. zielen (Schütze), O richtet den Blick neu aus</td></tr>
         <tr><th>Gyro (Einstellungen)</th><td>Handy neigen = zyklisch steuern, GYRO 0 richtet neu aus – die Sticks funktionieren weiterhin</td></tr>
       </table>
@@ -383,6 +388,7 @@
       <select id="set-fx"><option value="auto">Automatisch (nach Leistung)</option><option value="full">Voll</option><option value="eco">Sparsam</option><option value="off">Aus</option></select>
     </label>
     <p id="quality-note" class="note hidden">Wird nach dem Neuladen aktiv. <button id="btn-reload">JETZT NEU LADEN</button></p>
+    <label class="check"><input id="set-marks" type="checkbox"> Markierungen im Gelände (Landezone, FOB, Freund/Feind) – aus: nur Kompass, Landezone am Rauch erkennen (Knopf HUD / Taste U)</label>
     <label>Ansicht zu Fuß
       <select id="set-footview"><option value="third">Schulterkamera (3. Person)</option><option value="first">Ego-Perspektive (Kimme und Korn)</option></select>
     </label>
