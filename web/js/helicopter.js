@@ -52,7 +52,7 @@ export class Helicopter {
     this.spec = HELI_TYPES[this.type];
     if (this.model) this.scene.remove(this.model.group);
     this.model = buildHeliModel(this.spec, { number: this.spec.numbers[this.index % this.spec.numbers.length] });
-    applyEnv(this.model.group);
+    applyEnv(this.model.group, this.pbr !== false);
     // eigene Materialkopien (zum Abdunkeln nach einem Absturz)
     this.model.tint = [this.model.body, this.model.detail].filter(Boolean).map((m) => (m.material = m.material.clone()));
     this.model.rotorHome = this.model.mainRotor.position.clone();

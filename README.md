@@ -298,6 +298,16 @@ Netzwerkverbindungen aufbauen – zum Ausprobieren am PC das Spiel mit `?net=tes
 - `.github/workflows/build-deploy.yml` – baut bei jedem Push die APK, erzeugt `version.json`
   und veröffentlicht Spiel + APK auf GitHub Pages.
 
+### Grafik
+
+- `web/js/atmos.js`: Himmel, Dunst und Wolkenform – gemeinsame Funktionen und Werte für Himmel, Wasser, Wolken und Wolkenschatten
+- `web/js/water.js`: Seegang aus einem Wellenspektrum (JONSWAP), Tiefenfarbe, Schaum, Sonnenglitzern
+- `web/js/foliage.js`: Laub und Nadeln als Blattkarten, aus den Kronen der Baummodelle erzeugt
+- `web/js/gfx.js`: Gelände-Relief, physikalisch basierter Lack und Glas, Fenster, Gras, Bodenbedeckung
+- `web/js/postfx.js`: Nachbearbeitung – volumetrische Wolken, Bodennebel, Rotorkondensation, Spiegelungen im Bildraum, Umgebungsverdeckung, Lichtstrahlen, Überstrahlung, Linsenreflexe
+
+Einstellung **Bildeffekte**: *Automatisch* richtet sich nach der Grafikqualität (Hoch: voll, Mittel und Handys: sparsam, Niedrig: aus) und schaltet bei dauerhaft unter 27 Bildern/s stufenweise zurück, zuletzt mit geringerer Auflösung. *Voll*, *Sparsam* und *Aus* legen die Stufe fest. In der 3D-Brillen-Ansicht wird ohne Nachbearbeitung gezeichnet. Höhen, Kollisionen und Mehrspieler sind von der Grafik unabhängig.
+
 ### Einmalige Einrichtung von GitHub Pages
 
 *Settings → Pages → Build and deployment → Source: **GitHub Actions*** auswählen. Danach veröffentlicht jeder

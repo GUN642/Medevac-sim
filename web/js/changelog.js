@@ -6,6 +6,25 @@ import { getLang } from './i18n.js';
 
 export const CHANGELOG = [
   {
+    id: '2026-12-28', date: '28.12.2026',
+    de: [
+      'Neue Grafik auf allen Karten: räumliche Wolken, die von der Sonne beleuchtet werden, übers Gebiet ziehen und Schatten auf den Boden werfen, dazu Bodennebel in feuchten Gegenden und ein Himmel, der am Horizont sauber in den Dunst übergeht. Ferne Berge verblassen jetzt in die Himmelsfarbe.',
+      'Wasser mit echtem Seegang: Wellen verschiedener Längen, Glitzern der Sonne, heller Grund in Ufernähe, Schaum an der Wasserlinie. Ufer, Häuser, Hubschrauber und Wolken spiegeln sich im Wasser.',
+      'Bäume und Büsche haben Blätter und Nadeln statt glatter Kugeln, wiegen sich im Wind und leuchten im Gegenlicht. Berghänge zeigen Grate, Rinnen und Schichten; in Norwegen liegt Schnee in den Felswänden.',
+      'Hubschrauber mit neuem Lack, Metall und Glas, das den Himmel spiegelt. Bei viel Schub und feuchter Luft bildet sich Kondensation an den Blattspitzen. Rauch und Staub sind ausgefranst und werden von der Sonne beleuchtet.',
+      'Lichtstrahlen, Überstrahlung und Linsenreflexe der Sonne; in Häusern spiegeln die Fenster den Himmel, nachts brennt in manchen Licht.',
+      'Neue Einstellung „Bildeffekte“: Automatisch, Voll, Sparsam oder Aus. Bei „Automatisch“ schaltet das Spiel Effekte von selbst zurück, wenn die Bildrate dauerhaft zu niedrig ist; Handys beginnen mit der sparsamen Stufe. In der Grafikqualität „Niedrig“ und „Sehr niedrig“ sind sie aus.',
+    ],
+    en: [
+      'New graphics on all maps: volumetric clouds that are lit by the sun, drift across the area and cast shadows on the ground, plus ground mist in humid regions and a sky that blends cleanly into the haze at the horizon. Distant mountains now fade into the colour of the sky.',
+      'Water with a real sea state: waves of different lengths, sun glitter, bright shallows near the shore and foam at the waterline. Shores, houses, helicopters and clouds are reflected in the water.',
+      'Trees and bushes have leaves and needles instead of smooth blobs, sway in the wind and glow when backlit. Mountain slopes show ridges, gullies and strata; in Norway snow lies in the rock faces.',
+      'Helicopters with new paint, metal and glass that reflects the sky. With high thrust in humid air, vapour forms at the blade tips. Smoke and dust have ragged edges and are lit by the sun.',
+      'Light shafts, glow and lens flares from the sun; windows of houses reflect the sky, and some are lit at night.',
+      'New setting “Visual effects”: automatic, full, economy or off. On “automatic” the game reduces effects by itself if the frame rate stays too low; phones start at the economy level. They are off at “Low” and “Very low” graphics quality.',
+    ],
+  },
+  {
     id: '2026-12-23', date: '23.12.2026',
     de: [
       'Vibration: Controller und Handy rütteln jetzt bei Böen und in Gewitterzellen, bei Treffern, Blitzschlag, harter Landung, Wirbelringstadium, Vereisung, Störungen und beim Anlassen. Abschaltbar in den Einstellungen.',

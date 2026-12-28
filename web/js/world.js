@@ -6,7 +6,10 @@ import { makeRng, smoothstep, clamp, lerp, dist2, softAbs } from './util.js';
 import * as M from './models.js';
 import { T, HELI_TYPES } from './theme.js';
 import { buildHeliModel } from './heliModels.js';
-import { terrainMaterial, softenTree, treeMaterial, upgradeWater, animateWater } from './gfx.js';
+import { terrainMaterial, softenTree, upgradeWater, animateWater } from './gfx.js';
+import { SKYU, SKY_GLSL } from './atmos.js';
+import { oceanMaterial, WaveField, WATERU } from './water.js';
+import { leafCards, foliageMaterial, foliageDepthMaterial } from './foliage.js';
 
 const SITE_NAMES = [
   'LZ X-Ray', 'LZ Albany', 'LZ Bravo', 'LZ Dog', 'LZ Tango', 'LZ Sierra', 'LZ Hotel', 'LZ Juliet',
@@ -42,7 +45,12 @@ export class World {
     this.generateHeights();
     this.buildTerrain();
     this.buildWater();
-    upgradeWater(this.water, WORLD_SIZE);
+    if (quality === 'minimal') upgradeWater(this.water, WORLD_SIZE);
+    else {
+      this.waves = new WaveField(quality === 'low' ? 128 : 256);
+      WATERU.uWave.value = this.waves.rt.texture;
+      oceanMaterial(this.water, this, T.id);
+    }
     this.buildSky();
     this.buildFOB();
     this.buildVillages();
@@ -371,12 +379,13 @@ export class World {
       col[i * 3] = s2l(c[0]); col[i * 3 + 1] = s2l(c[1]); col[i * 3 + 2] = s2l(c[2]);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    const mat = terrainMaterial({ rock: this.rockColor, detail: this.quality === 'minimal' ? 0 : this.quality === 'low' ? 0.7 : 1 });
+    const mat = terrainMaterial({ rock: this.rockColor, snow: !!T.snow, relief: this.quality === 'medium' || this.quality === 'high', detail: this.quality === 'minimal' ? 0 : this.quality === 'low' ? 0.7 : 1 });
     this.terrain = new THREE.Mesh(geo, mat);
     this.terrain.receiveShadow = true;
     this.scene.add(this.terrain);
 
-    // Umland außerhalb der Karte
+    // Umland außerhalb der Karte (am Meer übernimmt das die vergrößerte Wasserfläche)
+    if (this.outerHeight < 0) return;
     const outer = new THREE.MeshLambertMaterial({ color: this.outerColor });
     const S = 30000;
     for (const [x, z, w, d] of [[0, -HALF - S / 2, S * 2, S], [0, HALF + S / 2, S * 2, S], [-HALF - S / 2, 0, S, WORLD_SIZE], [HALF + S / 2, 0, S, WORLD_SIZE]]) {
@@ -411,34 +420,28 @@ export class World {
     const mat = new THREE.MeshPhongMaterial({ color: this.waterColor, specular: 0x667766, shininess: 70, transparent: true, opacity: 0.88 });
     this.water = new THREE.Mesh(geo, mat);
     this.water.rotation.x = -Math.PI / 2;
+    if (this.outerHeight < 0) this.water.scale.set(6, 6, 1);
     this.water.position.y = 0;
     this.scene.add(this.water);
   }
 
   buildSky() {
     const geo = new THREE.SphereGeometry(4800, 24, 12);
+    SKYU.top.value.set(T.sky.top); SKYU.horizon.value.set(T.sky.horizon); SKYU.sunCol.value.set(T.sky.sun || 0xfff2dc);
+    if (this.scene.fog) SKYU.fogCol.value = this.scene.fog.color; // dasselbe Objekt: folgt Wetter und Tageszeit
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: new THREE.Color(T.sky.top) }, horizon: { value: new THREE.Color(T.sky.horizon) }, sunDir: { value: new THREE.Vector3(-0.5, 1, 0.35).normalize() }, sunCol: { value: new THREE.Color(T.sky.sun || 0xfff2dc) }, glow: { value: 0 } },
+      uniforms: SKYU,
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      // Verlauf Horizont–Zenit, heller Dunst am Horizont, Sonnenhof (schwächer bei dunklem Himmel)
-      fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform float glow; varying vec3 vP;
+      fragmentShader: `${SKY_GLSL} varying vec3 vP;
         void main(){
-          vec3 d = normalize(vP); float h = d.y;
-          vec3 c = mix(horizon, top, pow(clamp(h, 0.0, 1.0), 0.55));
-          float lum = max(max(horizon.r, horizon.g), horizon.b);
-          c += horizon * 0.18 * exp(-abs(h) * 14.0) * lum;
-          float s = max(dot(d, sunDir), 0.0);
-          c += sunCol * (pow(s, 7.0) * 0.16 + pow(s, 60.0) * 0.35 + smoothstep(0.9993, 0.9997, s) * 1.6) * max(lum * lum, glow * 0.7);
-          // Sonnenauf-/-untergang: breites warmes Leuchten über dem Horizont auf der Sonnenseite, Gegendämmerung gegenüber
-          if (glow > 0.001) {
-            vec2 dh = normalize(d.xz + vec2(1e-5)), sh = normalize(sunDir.xz + vec2(1e-5));
-            float az = dot(dh, sh) * 0.5 + 0.5;
-            float band = exp(-max(h + 0.02, 0.0) * 8.0) * step(-0.08, h);
-            c += sunCol * glow * (0.42 * pow(az, 3.0) * band + 0.3 * pow(s, 14.0));
-            c += vec3(0.32, 0.2, 0.3) * glow * 0.35 * pow(1.0 - az, 2.0) * exp(-max(h, 0.0) * 4.0);
-          }
+          vec3 d = normalize(vP);
+          vec3 c = skyCol(d);
+          float s = dot(d, sunDir);
+          c += sunCol * smoothstep(0.99985, 0.99994, s) * 60.0 * sunVis * smoothstep(-0.01, 0.02, d.y) * max(max(horizon.r, horizon.g), max(horizon.b, glow * 0.6));
           gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }`,
     });
     this.sky = new THREE.Mesh(geo, mat);
@@ -654,7 +657,18 @@ export class World {
     this.cellCache = new Map();
     this.treeTypes = this.treeDefs;
     for (const t of this.treeTypes) { softenTree(t.geo); if (t.near) softenTree(t.near); }
-    const mat = q === 'minimal' ? new THREE.MeshLambertMaterial({ vertexColors: true }) : treeMaterial();
+    // Laub aus Blattkarten: grob für die Ferne, dicht im Umkreis closeR (dort ersetzt es auch die Fernbäume)
+    const cards = q !== 'minimal';
+    this.closeR = { minimal: 0, low: 110, medium: 210, high: 310 }[q] ?? 210;
+    if (cards) for (const t of this.treeTypes) {
+      const palm = t.top === 9.5 && t.r < 4, needle = t.top === 19, tiny = t.top < 1.5;
+      const full = t.near || t.geo;
+      const twigs = T.snow && !needle ? (P, o, r, g) => P[o + 1] > 6 && g < 0.5 : null; // winterkahle Birken: Zweige statt Laub
+      t.close = leafCards(full, palm || tiny ? 0 : needle ? 120 : q === 'low' ? 30 : 78, needle || !!twigs, twigs);
+      t.geo = leafCards(t.geo, palm || tiny ? 0 : needle ? 30 : q === 'low' ? 0 : 13, needle || !!twigs, twigs);
+      t.near = null;
+    }
+    const mat = cards ? foliageMaterial() : new THREE.MeshLambertMaterial({ vertexColors: true });
     this._m4 = new THREE.Matrix4(); this._q4 = new THREE.Quaternion(); this._e4 = new THREE.Euler(); this._p4 = new THREE.Vector3(); this._s4 = new THREE.Vector3();
     this._c4 = new THREE.Color();
 
@@ -666,7 +680,7 @@ export class World {
     }
     this.farMeshes = this.treeTypes.map((t, ti) => {
       const im = new THREE.InstancedMesh(t.geo, mat, Math.max(1, far[ti].length));
-      far[ti].forEach(([c, k], idx) => this.writeTree(im, idx, c, k));
+      far[ti].forEach(([c, k], idx) => { this.writeTree(im, idx, c, k); (c.far || (c.far = []))[k] = idx; });
       im.count = far[ti].length;
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -680,12 +694,28 @@ export class World {
     this.nearMeshes = this.treeTypes.map((t) => {
       const im = new THREE.InstancedMesh(t.near || t.geo, mat, Math.ceil(cap * Math.min(1, t.w + 0.15)));
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      im.castShadow = q === 'high';
+      im.castShadow = q === 'high' && !cards;
       im.count = 0;
       im.frustumCulled = false;
       this.scene.add(im);
       return im;
     });
+    this.closeMeshes = null;
+    if (cards) {
+      const cn = Math.ceil((Math.PI * (this.closeR + this.TC) ** 2) / (this.TC * this.TC)) * this.perCell;
+      const dm = q === 'low' ? null : foliageDepthMaterial();
+      this.closeMeshes = this.treeTypes.map((t) => {
+        const im = new THREE.InstancedMesh(t.close, mat, Math.ceil(cn * Math.min(1, t.w + 0.3)));
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        im.castShadow = im.receiveShadow = q !== 'low';
+        if (dm) im.customDepthMaterial = dm;
+        im.count = 0;
+        im.frustumCulled = false;
+        this.scene.add(im);
+        return im;
+      });
+      this.hiddenFar = [];
+    }
     this.nearKey = null;
   }
 
@@ -802,13 +832,22 @@ export class World {
     if (key === this.nearKey) return;
     this.nearKey = key;
     const R = this.nearR, rc = Math.ceil(R / TC);
-    const counts = [0, 0, 0];
+    const counts = [0, 0, 0], cc = [0, 0, 0];
     const caps = this.nearMeshes.map((m) => m.instanceMatrix.count);
+    const CM = this.closeMeshes, ccaps = CM && CM.map((m) => m.instanceMatrix.count);
+    // Fernbäume, die beim letzten Mal ausgeblendet wurden, wiederherstellen
+    if (CM) { for (const c of this.hiddenFar) for (let k = 0; k < c.far.length; k++) this.writeTree(this.farMeshes[c.t[k]], c.far[k], c, k); this.hiddenFar.length = 0; }
+    const gone = this._m0 || (this._m0 = new THREE.Matrix4().makeScale(0, 0, 0));
     for (let i = ci - rc; i <= ci + rc; i++) for (let j = cj - rc; j <= cj + rc; j++) {
       if (i < 0 || j < 0 || i >= this.TN || j >= this.TN) continue;
       const dx = (i - ci) * TC, dz = (j - cj) * TC;
       if (dx * dx + dz * dz > R * R) continue;
       const c = this.cellTrees(i, j);
+      if (CM && dx * dx + dz * dz <= this.closeR * this.closeR) {
+        for (let k = 0; k < c.n; k++) { const t = c.t[k]; if (cc[t] < ccaps[t]) this.writeTree(CM[t], cc[t]++, c, k); }
+        if (c.far) { for (let k = 0; k < c.far.length; k++) this.farMeshes[c.t[k]].setMatrixAt(c.far[k], gone); this.hiddenFar.push(c); }
+        continue;
+      }
       for (let k = this.farK; k < c.n; k++) {
         const t = c.t[k];
         if (counts[t] >= caps[t]) continue;
@@ -820,6 +859,10 @@ export class World {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     });
+    if (CM) {
+      CM.forEach((m, t) => { m.count = cc[t]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+      for (const m of this.farMeshes) m.instanceMatrix.needsUpdate = true;
+    }
   }
 
   // Liefert den kritischsten Baum (größte Überdeckung) innerhalb des Radius
@@ -957,7 +1000,7 @@ export class World {
 
   update(dt, t, camera) {
     this.sky.position.copy(camera.position);
-    animateWater(this.water, t);
+    if (this.waves) WATERU.uWT.value = t % 10000; else animateWater(this.water, t);
     this.updateTrees(camera.position);
     // Flaggen flattern
     for (const fl of this.flags || []) {

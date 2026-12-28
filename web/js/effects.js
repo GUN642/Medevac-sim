@@ -2,35 +2,64 @@
 import * as THREE from './lib/three.module.min.js';
 import { T } from './theme.js';
 import { rand } from './util.js';
+import { SKYU } from './atmos.js';
+import { noiseTexture } from './gfx.js';
 
 const VERT = `
 attribute float size;
+attribute float seed;
 attribute vec4 pcolor;
 uniform float scale;
+uniform vec3 sunDir;
 varying vec4 vColor;
 varying float vFog;
+varying float vSeed;
+varying float vSize;
+varying vec3 vSun;
 uniform float fogDensity;
 void main(){
-  vColor = pcolor;
+  vColor = pcolor; vSeed = seed; vSize = size;
+  vSun = (viewMatrix * vec4(sunDir, 0.0)).xyz;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_PointSize = min(size * scale / max(-mv.z, 0.5), 900.0);
   float d = length(mv.xyz);
   vFog = 1.0 - exp(-fogDensity * fogDensity * d * d);
   gl_Position = projectionMatrix * mv;
 }`;
+// Rauchballen: Rand mit Rauschen ausgefranst, als Halbkugel von der Sonne beleuchtet, Farben linear (Tonwertkurve wie die Szene)
 const FRAG = `
 uniform vec3 fogColor;
 uniform float additive;
+uniform float light;
+uniform sampler2D uNoise;
 varying vec4 vColor;
 varying float vFog;
+varying float vSeed;
+varying float vSize;
+varying vec3 vSun;
 void main(){
-  vec2 c = gl_PointCoord - 0.5;
+  vec2 c = (gl_PointCoord - 0.5) * 2.0;
   float d = length(c);
-  if (d > 0.5) discard;
-  float a = smoothstep(0.5, 0.1, d) * vColor.a;
-  vec3 col = mix(vColor.rgb, fogColor, vFog * (1.0 - additive));
+  if (d > 1.0) discard;
+  float cs = cos(vSeed * 6.283), sn = sin(vSeed * 6.283);
+  vec2 q = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * 0.17 + vSeed * vec2(7.13, 3.77);
+  float n1 = texture2D(uNoise, q).b, n2 = texture2D(uNoise, q * 2.7 + 0.3).g;
+  float n = n1 * 0.65 + n2 * 0.35, er = smoothstep(1.0, 4.0, vSize);
+  float a = smoothstep(1.0, 0.3, d + (0.55 - n) * 1.25 * er * smoothstep(0.0, 0.5, d + 0.25)) * vColor.a;
+  vec3 base = pow(max(vColor.rgb, vec3(0.0)), vec3(2.0));
+  vec3 col;
+  if (additive > 0.5) col = base * (1.5 + 2.6 * (1.0 - d) * n) * (1.0 - vFog);
+  else {
+    vec3 N = normalize(vec3(c.x + (n1 - 0.5) * 1.3, -c.y + (n2 - 0.5) * 1.3, 0.25 + sqrt(max(1.0 - d * d, 0.0))));
+    float lit = 0.72 + 0.4 * dot(N, vSun);
+    // Gegenlicht: dünne Ränder leuchten auf
+    lit += 0.5 * pow(max(-vSun.z, 0.0), 3.0) * (1.0 - a);
+    col = mix(mix(vec3(dot(base, vec3(0.3, 0.6, 0.1))), base, 0.86) * max(lit, 0.2) * (0.75 + 1.0 * n) * 1.3 * light, fogColor, vFog);
+  }
   a *= 1.0 - vFog * additive;
   gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`;
 
 class ParticlePool {
@@ -46,11 +75,15 @@ class ParticlePool {
     this.a0 = new Float32Array(max);
     this.c = new Float32Array(max * 3);
     this.drag = new Float32Array(max);
+    this.seed = new Float32Array(max);
     this.grav = new Float32Array(max);
     const geo = new THREE.BufferGeometry();
     this.posAttr = new THREE.BufferAttribute(new Float32Array(max * 3), 3);
     this.sizeAttr = new THREE.BufferAttribute(new Float32Array(max), 1);
     this.colAttr = new THREE.BufferAttribute(new Float32Array(max * 4), 4);
+    this.seedAttr = new THREE.BufferAttribute(new Float32Array(max), 1);
+    this.seedAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('seed', this.seedAttr);
     this.posAttr.setUsage(THREE.DynamicDrawUsage);
     this.sizeAttr.setUsage(THREE.DynamicDrawUsage);
     this.colAttr.setUsage(THREE.DynamicDrawUsage);
@@ -63,7 +96,7 @@ class ParticlePool {
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: {
         scale: { value: 500 }, fogDensity: { value: 0.0004 }, fogColor: { value: new THREE.Color(T.sky.fog) },
-        additive: { value: additive ? 1 : 0 },
+        additive: { value: additive ? 1 : 0 }, light: { value: 1 }, sunDir: SKYU.sunDir, uNoise: { value: noiseTexture() },
       },
     });
     this.points = new THREE.Points(geo, this.mat);
@@ -80,7 +113,7 @@ class ParticlePool {
     this.life[i] = 0; this.maxLife[i] = life;
     this.s0[i] = s0; this.s1[i] = s1; this.a0[i] = a;
     this.c[i * 3] = r; this.c[i * 3 + 1] = g; this.c[i * 3 + 2] = b;
-    this.drag[i] = drag; this.grav[i] = grav;
+    this.drag[i] = drag; this.grav[i] = grav; this.seed[i] = Math.random();
   }
   update(dt, wind) {
     let i = 0;
@@ -91,7 +124,7 @@ class ParticlePool {
         if (i !== j) {
           this.p.copyWithin(i * 3, j * 3, j * 3 + 3); this.v.copyWithin(i * 3, j * 3, j * 3 + 3); this.c.copyWithin(i * 3, j * 3, j * 3 + 3);
           this.life[i] = this.life[j]; this.maxLife[i] = this.maxLife[j]; this.s0[i] = this.s0[j]; this.s1[i] = this.s1[j];
-          this.a0[i] = this.a0[j]; this.drag[i] = this.drag[j]; this.grav[i] = this.grav[j];
+          this.a0[i] = this.a0[j]; this.drag[i] = this.drag[j]; this.grav[i] = this.grav[j]; this.seed[i] = this.seed[j];
         }
         continue;
       }
@@ -102,16 +135,17 @@ class ParticlePool {
       this.p[i * 3] += this.v[i * 3] * dt; this.p[i * 3 + 1] += this.v[i * 3 + 1] * dt; this.p[i * 3 + 2] += this.v[i * 3 + 2] * dt;
       i++;
     }
-    const P = this.posAttr.array, S = this.sizeAttr.array, C = this.colAttr.array;
+    const P = this.posAttr.array, S = this.sizeAttr.array, C = this.colAttr.array, E = this.seedAttr.array;
     for (let j = 0; j < this.n; j++) {
       const t = this.life[j] / this.maxLife[j];
       P[j * 3] = this.p[j * 3]; P[j * 3 + 1] = this.p[j * 3 + 1]; P[j * 3 + 2] = this.p[j * 3 + 2];
+      E[j] = this.seed[j];
       S[j] = this.s0[j] + (this.s1[j] - this.s0[j]) * t;
       C[j * 4] = this.c[j * 3]; C[j * 4 + 1] = this.c[j * 3 + 1]; C[j * 4 + 2] = this.c[j * 3 + 2];
       C[j * 4 + 3] = this.a0[j] * Math.min(1, t * 8) * (1 - t);
     }
     this.points.geometry.setDrawRange(0, this.n);
-    this.posAttr.needsUpdate = this.sizeAttr.needsUpdate = this.colAttr.needsUpdate = true;
+    this.posAttr.needsUpdate = this.seedAttr.needsUpdate = this.sizeAttr.needsUpdate = this.colAttr.needsUpdate = true;
   }
 }
 

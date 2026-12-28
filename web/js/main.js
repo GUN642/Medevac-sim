@@ -1,7 +1,7 @@
 // Dustoff – Medevac-Hubschraubersimulator (Vietnam 1968 / Afghanistan 2010): Hauptprogramm
 import { Strikes } from './strikes.js';
 import { UkraineWorld } from './worldUkraine.js';
-import { buildEnv, applyWaterEnv, GrassField, setupLook, GroundCover, weatherMaterial } from './gfx.js';
+import { buildEnv, applyWaterEnv, GrassField, setupLook, GroundCover, weatherMaterial, LAMPS } from './gfx.js';
 import { vcMat, vcMatDouble, vcGrainMat } from './models.js';
 import * as THREE from './lib/three.module.min.js';
 import { World } from './world.js';
@@ -13,6 +13,8 @@ import { SardiniaWorld } from './worldSardinia.js';
 import { GoogleWorld } from './worldGoogle.js';
 import { MapPicker, loadCfg, userIonToken, setUserIonToken, googleKey, setGoogleKey } from './gmap.js';
 import { VrView } from './vr.js';
+import { PostFX, FxGovernor } from './postfx.js';
+import { CLOUDU, SKYU } from './atmos.js';
 import { Voice } from './voice.js';
 import { Comms } from './comms.js';
 import { Music } from './music.js';
@@ -116,7 +118,7 @@ class Game {
     this.renderer.shadowMap.enabled = this.shadows;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     setupLook(this.renderer, new THREE.Vector3(-0.5, 1, 0.35).normalize());
-    if (!minimal) { weatherMaterial(vcMat, 'weatherA'); weatherMaterial(vcMatDouble, 'weatherB'); weatherMaterial(vcGrainMat, 'weatherC'); }
+    if (!minimal) { weatherMaterial(vcMat, 'weatherA'); weatherMaterial(vcMatDouble, 'weatherB'); weatherMaterial(vcGrainMat, 'weatherC', true); }
 
     // Einsatzgebiet (Karte) festlegen, bevor die Welt entsteht
     let theme = themeOf(this.settings.map);
@@ -162,6 +164,7 @@ class Game {
       this.scene.add(sun.target);
     }
 
+    Helicopter.prototype.pbr = q !== 'low'; // physikalisch basierte Oberflächen ab mittlerer Qualität
     await this.step('Erzeuge Gelände …', 10);
     this.world = T.real ? new GoogleWorld(this.scene, wq, this.renderer, g3d) : T.id === 'afghanistan' ? new AfghanWorld(this.scene, wq, 2010) : T.id === 'flood' ? new FloodWorld(this.scene, wq, 2021) : T.id === 'mali' ? new MaliWorld(this.scene, wq, 2017) : T.id === 'norway' ? new NorwayWorld(this.scene, wq, 1952) : T.id === 'sardinia' ? new SardiniaWorld(this.scene, wq, 1987) : T.id === 'ukraine' ? new UkraineWorld(this.scene, wq, 2023) : new World(this.scene, wq);
     if (T.real) {
@@ -209,6 +212,7 @@ class Game {
     this.input = new Input(canvas, this.settings);
     this.input.onDevice = () => this.updateTouchVisibility();
     this.vr = new VrView(this);
+    this.initFx(q);
     this.audio = new AudioSys();
     this.voice = new Voice(this);
     this.comms = new Comms(this);
@@ -264,6 +268,71 @@ class Game {
     window.game = this; // für Debugging
     this.resume.auto();
     this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  // Bildeffekte (Nachbearbeitung): Stufe nach Grafikqualität; „automatisch“ regelt bei schwacher Bildrate herunter
+  initFx(q) {
+    const s = this.settings.fx || 'auto';
+    // Handy/Tablet beginnt im Automatikbetrieb mit der sparsamen Stufe
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    const want = this.minimal || s === 'off' ? 0 : s === 'full' ? 2 : s === 'eco' ? 1 : q === 'high' ? (mobile ? 1 : 2) : q === 'medium' ? 1 : 0;
+    this.fx = null; this.fxGov = null;
+    if (want) {
+      try { this.fx = new PostFX(this.renderer, want); } catch (e) { console.warn('Effekte', e); this.fx = null; }
+      if (this.fx && !this.fx.ok) this.fx = null;
+      if (this.fx && s === 'auto') this.fxGov = new FxGovernor(this.fx);
+    }
+    // Wolkenschicht über den höchsten Gipfeln der Karte
+    const W = this.world, f = W.fob || { y: 0 };
+    let hi = 0;
+    if (!T.real) for (let i = 0; i < W.h.length; i += 7) hi = Math.max(hi, W.h[i]);
+    CLOUDU.uClBase.value = T.real ? (f.y || 0) + 950 : Math.max(T.id === 'flood' ? 620 : 860, hi + 230);
+    CLOUDU.uClH.value = T.id === 'flood' ? 420 : 560;
+    this.fxE = { rotor: new THREE.Vector4(), rotorN: new THREE.Vector3(), vapor: 0 };
+    this._cloudsBase = this.world.clouds;
+  }
+
+  // Himmel, Wolken und Wellen fortschreiben (auch ohne Nachbearbeitung)
+  updateAtmos() {
+    const on = !!(this.fx && this.fx.level > 0 && !this.vr.stereoOn), W = this.lastW || { fog: 1, grey: 0 }, t = this.time || 0;
+    const st = this.storm || 0, grey = Math.min(1, (W.grey || 0) + st);
+    SKYU.sunVis.value = Math.max(0, 1 - grey * 1.25) * (this.nightSys.night && !this.cycle.active ? 0.25 : 1);
+    CLOUDU.uTime.value = t % 20000;
+    CLOUDU.uClOff.value.set(-(t % 40000) * 6.5, -(t % 40000) * 3.4);
+    CLOUDU.uClCover.value = Math.min(0.94, 0.33 + (T.sky.clouds / 55) * 0.21 + (W.grey || 0) * 0.4);
+    const day = this.cycle.active ? this.cycle.dayness : this.nightSys.night ? 0 : 1;
+    CLOUDU.uClSh.value = on ? 0.62 * day * (1 - grey * 0.8) * (1 - st) : 0;
+    LAMPS.value = Math.max(0, 1 - day * 1.6);
+    if (this.world.clouds) this.world.clouds.visible = !on;
+    if (this.world.waves && this.world.water.visible) this.world.waves.update(this.renderer, t);
+    const L = 0.1 + 0.9 * Math.min(1, (this.hemi.intensity / (T.sky.hemi || 1.3)) * 0.45 + (this.sun.intensity / (T.sky.sunI || 2.4)) * 0.55);
+    this.effects.smoke.mat.uniforms.light.value = L;
+  }
+
+  // Zustand für die Nachbearbeitung
+  fxEnv() {
+    const e = this.fxE, W = this.lastW || { fog: 1, grey: 0, rain: 0 }, h = this.heli, fogK = this.scene.fog.density / (this.fogDensity || 1e-4);
+    e.sun = this.sun.color; e.sunI = this.sun.intensity; e.hemi = this.hemi.color; e.hemiI = this.hemi.intensity;
+    e.sunVis = SKYU.sunVis.value;
+    e.water = this.world.waves && this.world.water.visible ? this.world.water.material : null;
+    e.cloudHaze = T.real ? 0.00004 * Math.min(12, fogK) : 0.00011 * Math.min(10, fogK); e.cloudFar = T.real ? 26000 : 15000;
+    e.haze = Math.min(1, Math.max(0, (fogK - 1) * 0.35));
+    // Bodennebel in feuchten Gebieten, dichter bei Nebel- und Regenwetter und in der Dämmerung
+    const humid = { vietnam: 0.5, flood: 0.75, norway: 0.4, ukraine: 0.38, sardinia: 0.12 }[T.id] || 0;
+    const low = this.cycle.active ? 1 - Math.min(1, this.cycle.dayness) : 0;
+    e.mist = humid * Math.min(1.8, 0.5 + e.haze * 1.2 + low * 0.7) * (1 - (this.storm || 0));
+    e.mistY = Math.max(1, (this.world.fob && this.world.fob.y || 0) - 3);
+    // Kondensation an den Blattspitzen: feuchte Luft und viel Schub
+    let v = 0;
+    if (h && !h.crashed && h.rpm > 0.9 && h.model && h.model.mainRotor) {
+      const wet = Math.min(1, humid * 1.4 + e.haze * 0.5);
+      v = wet * Math.min(1, Math.max(0, (h.thrustFrac - 0.8) * 5));
+      h.model.mainRotor.getWorldPosition(this._rv || (this._rv = new THREE.Vector3()));
+      e.rotor.set(this._rv.x, this._rv.y + 0.25, this._rv.z, h.spec.rotorRadius);
+      e.rotorN.set(0, 1, 0).applyQuaternion(h.model.group.quaternion);
+    }
+    e.vapor += (v - e.vapor) * 0.08;
+    return e;
   }
 
   // Wetter: Wetterwechsel aller Karten (WeatherSys) plus Sandsturm in Mali – Sicht, Licht, Farben, Böen
@@ -1001,6 +1070,8 @@ class Game {
         apply && apply(s[key]);
       });
     };
+    if (!s.fx) s.fx = 'auto';
+    bind('set-fx', 'fx', String, () => { $('quality-note').classList.remove('hidden'); });
     bind('set-quality', 'quality', String, () => { $('quality-note').classList.remove('hidden'); });
     // Google 3D: optionale eigene Zugangsdaten – nur lokal im Gerät gespeichert, nie in den Einstellungen/im Netz
     if ($('set-iontoken')) { $('set-iontoken').value = userIonToken(); $('set-iontoken').addEventListener('change', (e) => setUserIonToken(e.target.value)); }
@@ -1878,7 +1949,7 @@ class Game {
   // ------------------------------------------------------------ Hauptschleife
   frame() {
     const now = performance.now();
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw);
     this.last = now;
     this.input.update(dt);
     this.handleActions(this.input.popActions());
@@ -1891,7 +1962,21 @@ class Game {
     if (run) for (let i = 0; i < (this.timeScale || 1); i++) this.tick(dt, this.state !== 'playing');
     else if (this.state === 'menu') this.attract(dt);
     this.audio.watchdog();
+    if (this.fxGov && this.state === 'playing') {
+      if (this.fxGov.frame(raw)) this.fxNote();
+      if (this.fxGov.resized) { this.fxGov.resized = false; this.onResize(); }
+    }
+    this.updateAtmos();
     this.vr.render(this.renderer, this.scene, this.camera);
+  }
+
+  fxNote() {
+    const el = $('fx-note');
+    if (!el) return;
+    el.textContent = this.fx.level > 0 ? tr('Bildeffekte reduziert (Bildrate)') : tr('Bildeffekte aus (Bildrate)');
+    el.classList.remove('hidden');
+    clearTimeout(this._fxT);
+    this._fxT = setTimeout(() => el.classList.add('hidden'), 5000);
   }
 
   attract(dt) {

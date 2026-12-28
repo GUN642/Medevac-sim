@@ -4,6 +4,8 @@
 //  - Wasser mit bewegten Wellen-Normalen, Sonnenglanz und Himmelsspiegelung
 //  - Umgebungsspiegelung (Himmel) für Lack und Verglasung der Hubschrauber
 import * as THREE from './lib/three.module.min.js';
+import { leafCards, foliageMaterial } from './foliage.js';
+import { cloudShadowUniforms, CLOUDSHADOW_VERT, HAZE_GLSL, SKYU, SKY_GLSL } from './atmos.js';
 
 // ------------------------------------------------------------ Rauschen
 const S = 256;
@@ -61,11 +63,13 @@ export function terrainMaterial(opts = {}) {
     sh.uniforms.uNoise = { value: tex };
     sh.uniforms.uRock = { value: rock };
     sh.uniforms.uDetail = { value: opts.detail ?? 1 };
+    sh.uniforms.uSnow = { value: opts.snow ? 1 : 0 };
+    cloudShadowUniforms(sh); Object.assign(sh.uniforms, SKYU);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nvarying float vNY;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvNY = normal.y;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWP;\nvarying float vNY;\nvarying vec3 vWN;\n${CLOUDSHADOW_VERT}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(position, 1.0)).xyz;\nvNY = normal.y;\nvWN = normal;\nvCS = cloudShadowAt(vWP);');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nuniform vec3 uRock;\nuniform float uDetail;\nvarying vec3 vWP;\nvarying float vNY;')
+      .replace('#include <common>', '#define FOG_SKY\n' + (opts.relief ? '#define RELIEF_ON\n' : '') + '#include <common>\n' + SKY_GLSL + 'uniform sampler2D uNoise;\nuniform vec3 uRock;\nuniform float uDetail;\nvarying vec3 vWP;\nvarying float vNY;\nvarying vec3 vWN;\nuniform float uSnow;\nvarying float vCS;\nfloat rdg(vec2 q){ return 1.0 - abs(texture2D(uNoise, q).g * 2.0 - 1.0); }')
       .replace('#include <map_fragment>', `
         {
           vec2 p = vWP.xz;
@@ -91,9 +95,35 @@ export function terrainMaterial(opts = {}) {
           float aer = smoothstep(900.0, 4200.0, dist) * 0.35;
           float l = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l), aer);
-        }`);
+          // nasser, dunkler Saum an der Wasserlinie
+          diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.2, 0.9, vWP.y + (nB.g - 0.5) * 0.8));
+        }`)
+      // Zerklüftetes Relief: Grate und Rinnen aus fraktalem Kammrauschen, nur in der Beleuchtung (Höhen bleiben gleich)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        #ifdef RELIEF_ON
+        float cavity = 1.0;
+        {
+          vec2 p = vWP.xz; float dist = length(vWP - cameraPosition);
+          float slope = smoothstep(0.985, 0.8, vNY), e = 1.6;
+          float near = 1.0 - smoothstep(60.0, 420.0, dist), mid = 1.0 - smoothstep(1500.0, 4200.0, dist);
+          // R0: Kämme quer zum Hang, R1: feinere Rinnen, R2: Bodenunebenheit
+          #define RELIEF(q) (rdg((q) / 210.0) * 9.0 * slope * mid + rdg((q) / 61.0 + 0.21) * 2.6 * slope * mid + texture2D(uNoise, (q) / 19.0).b * (0.35 + 1.1 * slope) * near)
+          float r0 = RELIEF(p), rx = RELIEF(p + vec2(e, 0.0)), rz = RELIEF(p + vec2(0.0, e));
+          vec3 wn = normalize(vWN) - vec3(rx - r0, 0.0, rz - r0) / e * uDetail;
+          normal = normalize((viewMatrix * vec4(normalize(wn), 0.0)).xyz);
+          cavity = mix(1.0, 0.72 + 0.4 * rdg(p / 210.0), slope * mid);
+          // Winter: Schnee bleibt auf Absätzen und in Rinnen der Felswände liegen
+          if (uSnow > 0.5) {
+            float g1 = texture2D(uNoise, vec2(p.x + p.y * 0.3, p.y - p.x * 0.3 + vWP.y * 0.45) / 230.0).r, g2 = texture2D(uNoise, (p + vWP.y * vec2(0.35, 0.6)) / 61.0).g;
+            float ledge = smoothstep(0.42, 0.95, vNY * 0.55 + g1 * 0.55 + (g2 - 0.5) * 0.45);
+            diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.9, 1.75, 1.6), vec3(0.78, 0.82, 0.88), ledge * slope * 0.75);
+          }
+          diffuseColor.rgb *= cavity;
+        }
+        #endif`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= vCS;');
   };
-  mat.customProgramCacheKey = () => 'terrainGfx';
+  mat.customProgramCacheKey = () => 'terrainGfx' + (opts.relief ? 1 : 0);
   return mat;
 }
 
@@ -138,34 +168,6 @@ export function softenTree(geo) {
   return geo;
 }
 
-// Material für alle Bäume: Laub in Blattbüschel aufgelöst (helle, sonnige Büschel, dunkle Lücken),
-// leichte Farbstreuung ins Gelbgrüne; Stämme bleiben unverändert
-export function treeMaterial() {
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const tex = noiseTexture();
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uNoise = { value: tex };
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLP;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP = position;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nvarying vec3 vLP;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        {
-          float leaf = step(vColor.r * 0.97, vColor.g) * step(vColor.b * 0.85, vColor.g);
-          float n1 = texture2D(uNoise, vLP.xz * 0.11 + vLP.y * 0.07).b;
-          float n2 = texture2D(uNoise, vLP.zy * 0.37 + vLP.x * 0.05 + 0.31).a;
-          float clump = smoothstep(0.28, 0.72, n1);
-          float k = (0.8 + 0.75 * clump) * (0.86 + 0.32 * n2) * 1.55;
-          diffuseColor.rgb *= mix(1.0, k, leaf);
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.12, 0.7), leaf * clump * 0.5);
-          diffuseColor.rgb = min(diffuseColor.rgb, vec3(0.92));
-        }`);
-  };
-  mat.customProgramCacheKey = () => 'treeGfx';
-  return mat;
-}
-
 // ------------------------------------------------------------ Bildlook
 // Filmische Tonwertkurve und Luftperspektive: Dunst wird zur Sonnenseite hin heller und wärmer,
 // auf der Gegenseite kühler. Gilt für alle Materialien mit Nebel.
@@ -180,19 +182,27 @@ export function setupLook(renderer, sunDir) {
   C.tonemapping_fragment = C.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );', `gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
     {
       float lumG = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-      gl_FragColor.rgb = mix(vec3(lumG), gl_FragColor.rgb, 0.8);
+      gl_FragColor.rgb = mix(vec3(lumG), gl_FragColor.rgb, 0.88);
       gl_FragColor.rgb *= mix(vec3(0.96, 0.99, 1.05), vec3(1.04, 1.0, 0.94), smoothstep(0.05, 0.6, lumG));
     }`);
-  const sx = sunDir.x, sz = sunDir.z, sl = Math.hypot(sx, sz) || 1;
   C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogView;');
   C.fog_vertex = C.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\nvFogView = mvPosition.xyz;');
-  C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogView;');
+  C.fog_pars_fragment = C.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\nvarying vec3 vFogView;').replace('uniform vec3 fogColor;', `uniform vec3 fogColor;${HAZE_GLSL.replace('hazeTint', 'fogTint')}`);
   C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', `
     vec3 fogW = normalize((vec4(vFogView, 0.0) * viewMatrix).xyz);
-    float fogAz = dot(normalize(fogW.xz + vec2(1e-5)), vec2(${(sx / sl).toFixed(4)}, ${(sz / sl).toFixed(4)})) * 0.5 + 0.5;
-    float fogHz = 1.0 - clamp(abs(fogW.y) * 2.5, 0.0, 1.0);
-    vec3 fogC = fogColor * mix(vec3(0.9, 0.95, 1.04), vec3(1.16, 1.08, 0.94), fogAz * fogAz) * (0.96 + 0.08 * fogHz);
+    vec3 fogL = fogColor;
+    #ifdef TONE_MAPPING
+      // direkte Ausgabe: three.js liefert die Nebelfarbe dann schon sRGB-kodiert
+      fogL = mix(pow(fogL * 0.9478672986 + vec3(0.0521327014), vec3(2.4)), fogL * 0.0773993808, vec3(lessThanEqual(fogL, vec3(0.04045))));
+    #endif
+    vec3 fogC = fogTint(fogL, fogW);
+    #ifdef FOG_SKY
+      fogC = skyCol(fogW); // ferne Berge verblassen in die Himmelsfarbe dahinter
+    #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogC, fogFactor );`);
+  // Dunst vor der Tonwertkurve auftragen (linear), damit er am Horizont mit dem Himmel übereinstimmt
+  C.tonemapping_fragment = C.fog_fragment + '\n' + C.tonemapping_fragment;
+  C.fog_fragment = '';
 }
 
 // ------------------------------------------------------------ Wasser
@@ -249,17 +259,65 @@ export function buildEnv(renderer, skyMesh, groundColor) {
     sc.add(ground);
     cam.update(renderer, sc);
     ENV.tex = rt.texture;
-    ENV.update = () => cam.update(renderer, sc);
+    ENV.update = () => { cam.update(renderer, sc); rt.texture.needsPMREMUpdate = true; };
   } catch (e) { ENV.tex = null; }
   return ENV.tex;
 }
 
-// Lack und Glas eines Hubschraubermodells spiegeln lassen
-export function applyEnv(group) {
+// Physikalisch basierte Oberflächen (Rauheit/Metall, Umgebungslicht aus der Himmelstextur).
+// Als Klasse, damit Kopien (clone) die Shader-Anpassung behalten.
+export class PaintMaterial extends THREE.MeshStandardMaterial {
+  onBeforeCompile(sh) {
+    sh.uniforms.uNoiseP = { value: noiseTexture() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uNoiseP; varying vec3 vOP; varying vec3 vON;')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        {
+          vec3 an = abs(vON); vec2 q = an.y > 0.7 ? vOP.xz : an.x > an.z ? vOP.zy : vOP.xy;
+          float a = texture2D(uNoiseP, q / 3.7).g, b = texture2D(uNoiseP, q * vec2(1.0, 0.35) / 0.9 + 0.4).a;
+          // Schmierfilm, Abrieb und Staub: Glanz und Farbe wechseln fleckig
+          roughnessFactor = clamp(roughnessFactor + (a - 0.5) * 0.34 + (b - 0.5) * 0.2, 0.18, 1.0);
+          diffuseColor.rgb *= mix(0.88, 1.08, a) * mix(0.95, 1.04, b);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.18, 0.14), smoothstep(0.55, 0.95, a) * 0.1 * smoothstep(0.2, -0.7, vON.y));
+        }`);
+  }
+  customProgramCacheKey() { return 'paintPbr'; }
+}
+export class GlassMaterial extends THREE.MeshStandardMaterial {
+  onBeforeCompile(sh) {
+    // Spiegelung nimmt bei flachem Blick zu und bleibt trotz Durchsichtigkeit sichtbar
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      {
+        vec3 sp = totalSpecular; float ls = max(sp.r, max(sp.g, sp.b));
+        float a2 = clamp(diffuseColor.a + (1.0 - diffuseColor.a) * min(ls, 0.85), 0.0, 1.0);
+        outgoingLight = (totalDiffuse * diffuseColor.a + sp) / max(a2, 0.02);
+        diffuseColor.a = a2;
+      }
+      #include <opaque_fragment>`);
+  }
+  customProgramCacheKey() { return 'glassPbr'; }
+}
+
+// Lack, Metall und Glas eines Hubschraubermodells: physikalisch basiert ab mittlerer Qualität, sonst einfache Spiegelung
+export function applyEnv(group, pbr = true) {
   if (!ENV.tex) return;
+  const done = new Map();
   group.traverse((o) => {
     const m = o.material;
     if (!m || !m.isMeshPhongMaterial || m.userData.envDone) return;
+    if (pbr) {
+      let n = done.get(m);
+      if (!n) {
+        const base = { color: m.color.clone(), side: m.side, transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, vertexColors: m.vertexColors, map: m.map, envMap: ENV.tex };
+        if (m.transparent && m.opacity < 0.9) n = new GlassMaterial({ ...base, roughness: 0.06, metalness: 0, envMapIntensity: 1.0 });
+        else if (m.map) n = new PaintMaterial({ ...base, roughness: 0.6, metalness: 0.03, envMapIntensity: 0.3, bumpMap: m.map, bumpScale: 0.9 });
+        else n = new PaintMaterial({ ...base, roughness: 0.52, metalness: 0.18, envMapIntensity: 0.32 });
+        n.userData.envDone = true;
+        done.set(m, n);
+      }
+      o.material = n;
+      return;
+    }
     if (m.transparent && m.opacity < 0.9) { m.envMap = ENV.tex; m.reflectivity = 0.55; m.combine = THREE.MixOperation; }
     else if (m.map) { m.envMap = ENV.tex; m.reflectivity = 0.07; m.combine = THREE.MixOperation; }
     else return;
@@ -270,7 +328,7 @@ export function applyEnv(group) {
 
 // Wasser spiegelt den Himmel
 export function applyWaterEnv(mesh) {
-  if (!ENV.tex || !mesh || !mesh.material || !mesh.material.isMeshPhongMaterial) return;
+  if (!ENV.tex || !mesh || !mesh.material || !mesh.material.isMeshPhongMaterial || mesh.userData.amp) return;
   const m = mesh.material;
   m.envMap = ENV.tex; m.combine = THREE.MixOperation; m.reflectivity = 0.32;
   m.needsUpdate = true;
@@ -314,11 +372,13 @@ export class GrassField {
     this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     this.time = { value: 0 };
     this.mat.onBeforeCompile = (sh) => {
+      cloudShadowUniforms(sh);
       sh.uniforms.uTime = this.time;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCS;').replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= vCS;');
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime;')
+        .replace('#include <common>', `#include <common>\nuniform float uTime;\n${CLOUDSHADOW_VERT}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+          vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]); vCS = cloudShadowAt(ip);
           float sw = sin(uTime * 1.7 + ip.x * 0.31 + ip.z * 0.23) * 0.5 + sin(uTime * 2.9 + ip.x * 0.7) * 0.25;
           transformed.xz += vec2(0.12, 0.07) * sw * position.y * 2.0;`);
     };
@@ -437,7 +497,7 @@ export class GroundCover {
       return m;
     };
     this.rocks = mk(rockGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, Math.ceil(per * Math.min(1, this.o.rock * 1.6 + 0.05))));
-    this.bushes = mk(bushGeo(), treeMaterial(), Math.max(1, Math.ceil(per * Math.min(1, this.o.bush + 0.05))));
+    this.bushes = mk(leafCards(bushGeo(), 34), foliageMaterial(), Math.max(1, Math.ceil(per * Math.min(1, this.o.bush + 0.05))));
     this.last = null;
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color(); this._e = new THREE.Euler();
   }
@@ -514,7 +574,8 @@ const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 // ------------------------------------------------------------ Verwitterung für Bauten und Fahrzeuge
 // Fleckiger Putz/Lack, senkrechte Schmutzschlieren an Wänden, Staub auf Oberseiten.
 // Objektkoordinaten: das Muster bleibt bei fahrenden Fahrzeugen fest auf der Oberfläche.
-export function weatherMaterial(mat, key = 'weather') {
+export const LAMPS = { value: 0 };
+export function weatherMaterial(mat, key = 'weather', facade = false) {
   const tex = noiseTexture();
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
@@ -539,6 +600,29 @@ export function weatherMaterial(mat, key = 'weather') {
           diffuseColor.rgb *= 1.0 - vert * smoothstep(0.5, 0.85, streak) * 0.15;
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + vec3(0.07, 0.06, 0.042), top * (0.25 + 0.3 * m1));
         }`);
+    if (facade) {
+      // Fensterscheiben (dunkle, bläuliche, senkrechte Flächen der festen Bauten): Himmel spiegelt sich, nachts brennt in manchen Licht
+      Object.assign(sh.uniforms, SKYU); sh.uniforms.uLamps = LAMPS;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nuniform float uLamps;\n${SKY_GLSL}`)
+        .replace('#include <opaque_fragment>', `
+        {
+          float pane = step(vColor.r * 1.3, vColor.b) * step(vColor.g, vColor.b) * step(vColor.b, 0.075) * step(abs(vON.y), 0.4);
+          if (pane > 0.5) {
+            vec3 vw = normalize(vOP - cameraPosition);
+            vec3 id = floor(vOP / vec3(3.1, 2.9, 3.1));
+            float h1 = fract(sin(dot(id, vec3(12.99, 78.23, 37.72))) * 43758.5);
+            // jede Scheibe steht minimal anders: Spiegelbild springt von Fenster zu Fenster
+            vec3 pn = normalize(vON + (vec3(h1, fract(h1 * 7.3), fract(h1 * 13.7)) - 0.5) * 0.07);
+            vec3 pr = reflect(vw, pn);
+            float pf = 0.06 + 0.94 * pow(1.0 - abs(dot(vw, pn)), 5.0);
+            vec3 env = pr.y > 0.0 ? skyCol(pr) : fogCol * 0.35;
+            outgoingLight = mix(outgoingLight * 0.55, env, clamp(pf + 0.12, 0.0, 1.0));
+            if (h1 > 0.72) outgoingLight += vec3(1.0, 0.62, 0.26) * uLamps * (0.5 + h1) * 0.9;
+          }
+        }
+        #include <opaque_fragment>`);
+    }
   };
   mat.customProgramCacheKey = () => key;
   mat.needsUpdate = true;

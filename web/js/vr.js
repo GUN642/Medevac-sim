@@ -128,7 +128,11 @@ export class VrView {
 
   render(renderer, scene, cam) {
     this.mirror();
-    if (!this.stereoOn) { renderer.render(scene, cam); return; }
+    if (!this.stereoOn) {
+      const fx = this.g ? this.g.fx : null;
+      if (fx && fx.level > 0) fx.render(scene, cam, this.g.fxEnv()); else renderer.render(scene, cam);
+      return;
+    }
     cam.updateMatrixWorld();
     this.stereo.update(cam);
     const size = renderer.getSize(this._size || (this._size = new THREE.Vector2()));
